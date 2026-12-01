@@ -37,7 +37,8 @@ python3 title.py titles.txt            # one per line, ranked
   subject.
 - **The thumbnail must not repeat the title.** Different words, same promise.
 - **Three words maximum on the thumbnail** (fewer, or none, is often better). At feed size a fourth word is a grey smear.
-- **A number, a name or a date** beats every adjective available to you.
+- **A number, a name or a date** beats every adjective available to you - but it's a tool, not a
+  requirement: "Nobody Owns The Moon… YET" has none and works because the caps half opens a question.
 - **The creator picks the title.** Write the title that fits this video best; no fixed formula
   unless the creator asks for one. Offer options, say what each one trades off (search phrase vs
   curiosity), and never push a rewrite of a title they have chosen. A pattern that often works, as
@@ -74,9 +75,15 @@ most common misses: a static object instead of an object caught in a moment, and
 
 ## Write ten, keep two
 
-Generate ten titles, run them all through `title.py`, show the user the top three with their scores
-and the specific issue on each. For the winner, write the thumbnail brief: the expression, the
-framing, the three words, and what the background has to do to hold contrast at feed size.
+Generate ten titles in the creator's own style (read their past titles first), and judge them
+against real titles: the creator's own best ones and outliers from the niche (creator-viral). For
+each, ask: would a stranger scrolling past feel they *must* know the answer? Does the caps half open
+a question or flatly give the answer away? Is it a sentence this channel would say? Run `title.py`
+only as a lint to catch truncation, shouting and a thumbnail that repeats the title; it gives no
+score and never ranks, because a title that passes every mechanical check can still be flat. Show
+the user three, each with one line on what it trades off, no numbers. For the chosen one, write the
+thumbnail brief: the expression, the framing, the three words, and what the background has to do to
+hold contrast at feed size.
 
 ## The gate
 
