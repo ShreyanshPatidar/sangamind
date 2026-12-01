@@ -75,6 +75,10 @@ click the title promised, open a question the viewer cannot close, and prove the
   the price? And how did this ticket go from 135 to 355?" Then one line that kills the easy answer
   ("Fans blamed a robot. Wrong.") and one that teases the real one, and go. Each question is paid off
   later, in order. Never more than three.
+- **Fresh questions every video.** The same wording pattern each time ("Who decided... Who checks...
+  And why...") starts to sound like a template (feedback, 31 Oct 2026). Make them dramatic and specific
+  to this story; the strongest put the viewer inside it: "If this plane caught fire right now... could
+  you get out of your row in ninety seconds... in the dark, with bags in the aisle?"
 - **Ask the thumbnail's question out loud** if it has one.
 - **Give it air:** a beat of silence and picture before the first word, and real pauses between the
   hook lines. No dense fact (dates, counts) crammed into the first 15 seconds.
