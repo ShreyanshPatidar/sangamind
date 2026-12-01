@@ -117,11 +117,19 @@ brand block (colours, fonts, depths, ruler labels, dive length); nothing is chan
   `section`, `kicker`, `title`, optional `rise: true` to go back up, and an `sfx` (a file the channel
   puts in `_studio/public/sfx`). `scenes.json` `"meta"`: `file` (e.g. "FILE 004") and `sections`
   (the readout names, `|`-separated) for this video.
-- **Subtitles: uploaded, not burned in, on long videos** (brand `motion.captions: 0`). A paper video is
-  already full of designed text; a running caption strip makes a second stream to read, can't be
-  switched off and reads as a Shorts look. Upload `captions.srt` to YouTube instead (viewers toggle it,
-  it auto-translates, search indexes it). **Shorts: burn them in** (`captions: 1`): small, bottom
-  centre, on a paper-coloured strip, the spoken word in the highlight colour.
+- **Subtitles: burned in AND uploaded** (brand `motion.captions: 1`, Shreyansh 19 Nov 2026: "subtitles
+  will be needed"). Bottom centre on a paper-coloured strip, the spoken word in the highlight colour,
+  `captionSize` ~44 on long videos. Still upload `captions.srt` too (search indexes it, it translates).
+  Keep page items above the caption strip.
+- **Motion on every page** (Shreyansh 19 Nov 2026: "no animations nothing... I won't be telling this
+  again"). A page that shows text and then sits still is a slideshow. Every page has at least one of:
+  a number that counts (`"count": true` on a text item), a chart that builds (`"enter": "grow"` for
+  bars, `"sweep"` for pies, `"write"` for left-to-right bars and lines), a photo with a camera move
+  (paper photos take `move` in/out/left/right or `focus` [x, y, zoom]; default is a slow push-in),
+  real moving footage, or a stream of items cued every few seconds. Pages also drift and sway on
+  their own (brand `paper.drift`). Footage needs a Pexels key in `_tools/pexels-key.txt`: Commons and
+  the Internet Archive rarely have usable modern B-roll and often mislabel copyrighted game footage
+  as public domain, so look at every clip before using it.
 - **Full-screen punchlines:** give the 2-3 lines the script marks for the screen their own short
   paper scene with one centred `big` text item (`"align": "center"`, `"enter": "pop"`) cued to the line.
 - **Dive titles are not labels:** a dive's `title` is the line that answers the previous section

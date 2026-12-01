@@ -108,6 +108,14 @@ const Entrance: React.FC<{it: Item; children: React.ReactNode; w?: number; h?: n
   } else if (how === "write") {
     const s = interpolate(t, [0, it.seconds ?? 0.6], [0, 1], {...clamp, easing: Easing.inOut(Easing.quad)});
     clip = `inset(-20% ${(1 - s) * 100}% -20% -5%)`;
+  } else if (how === "grow") {
+    // bars and charts: revealed from the bottom up
+    const s = interpolate(t, [0, it.seconds ?? 0.9], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+    clip = `inset(${(1 - s) * 100}% -10% -10% -10%)`;
+  } else if (how === "sweep") {
+    // pies and round things: revealed from the centre out
+    const s = interpolate(t, [0, it.seconds ?? 0.9], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+    clip = `circle(${s * 75}% at 50% 50%)`;
   } else if (how === "sink" || how === "fall") {
     opacity = Math.min(1, t / 0.3);
     const speed = how === "fall" ? 260 : 18;
@@ -155,6 +163,24 @@ const Tape: React.FC<{w: number}> = ({w}) => {
   );
 };
 
+/**
+ * The camera inside a printed photo, so a picture never sits still: `focus` pushes in on a point,
+ * `move` drifts (in/out/left/right); with neither, a gentle push in. Seconds since the photo appeared.
+ */
+const photoCamera = (it: Item, t: number): React.CSSProperties => {
+  if (it.focus) {
+    const [fx, fy, zoom] = it.focus;
+    const s = interpolate(t, [0.3, 4], [1, zoom], {...clamp, easing: Easing.inOut(Easing.cubic)});
+    return {transform: `scale(${s})`, transformOrigin: `${fx * 100}% ${fy * 100}%`};
+  }
+  const k = Math.min(t / 10, 1);
+  const how = it.move ?? "in";
+  if (how === "out") return {transform: `scale(${1.14 - 0.12 * k})`};
+  if (how === "left") return {transform: `scale(1.12) translateX(${4 - 8 * k}%)`};
+  if (how === "right") return {transform: `scale(1.12) translateX(${-4 + 8 * k}%)`};
+  return {transform: `scale(${1.02 + 0.12 * k})`};
+};
+
 /** A real photo or clip, printed and taped onto the page, with a caption on the white border. */
 const TapedPhoto: React.FC<{it: Item}> = ({it}) => {
   const p = usePaper();
@@ -165,14 +191,15 @@ const TapedPhoto: React.FC<{it: Item}> = ({it}) => {
   const pad = 14;
   const url = staticFile(`${video}/img/${it.src}`);
   const grade = `contrast(0.92) brightness(1.04) saturate(0.85) sepia(${p.photoWarmth})`;
+  const {t} = useItemTime(it);
+  const cam = photoCamera(it, Math.max(0, t));
+  const media: React.CSSProperties = {display: "block", width: w, height: h, objectFit: "cover", filter: grade, ...cam};
   return (
     <Entrance it={it} w={w + pad * 2} h={h + pad + 44}>
       <div style={{position: "relative", padding: `${pad}px ${pad}px 44px`, background: "#FFFFFF", boxShadow: p.shadow}}>
-        {isClip(it.src ?? "") ? (
-          <OffthreadVideo src={url} muted style={{display: "block", width: w, height: h, objectFit: "cover", filter: grade}} />
-        ) : (
-          <Img src={url} style={{display: "block", width: w, height: h, objectFit: "cover", filter: grade}} />
-        )}
+        <div style={{width: w, height: h, overflow: "hidden"}}>
+          {isClip(it.src ?? "") ? <OffthreadVideo src={url} muted style={media} /> : <Img src={url} style={media} />}
+        </div>
         {it.caption ? (
           <div style={{position: "absolute", left: pad + 4, bottom: 11, font: `600 ${p.monoSize}px ${p.mono_family}`, letterSpacing: "0.12em", color: p.soft}}>
             {it.caption}
@@ -225,11 +252,35 @@ const TypeSound: React.FC<{it: Item}> = ({it}) => {
   );
 };
 
+/**
+ * A number that counts up from zero when it appears ("~$12.7B", "235M", "2,529"): the first number in
+ * the text animates, everything around it stays. Keeps the decimals and thousands separators it was given.
+ */
+const Counting: React.FC<{it: Item}> = ({it}) => {
+  const {t} = useItemTime(it);
+  const text = it.text ?? "";
+  const m = text.match(/\d[\d,]*(\.\d+)?/);
+  if (!m || m.index === undefined) return <>{text}</>;
+  const raw = m[0];
+  const target = parseFloat(raw.replace(/,/g, ""));
+  const decimals = m[1] ? m[1].length - 1 : 0;
+  const s = interpolate(t, [0, it.seconds ?? 1.2], [0, 1], {...clamp, easing: Easing.out(Easing.cubic)});
+  const n = (target * s).toFixed(decimals);
+  const shown = raw.includes(",") ? Number(n).toLocaleString("en-US", {minimumFractionDigits: decimals, maximumFractionDigits: decimals}) : n;
+  return (
+    <>
+      {text.slice(0, m.index)}
+      {shown}
+      {text.slice(m.index + raw.length)}
+    </>
+  );
+};
+
 const TextItem: React.FC<{it: Item}> = ({it}) => {
   const p = usePaper();
   const {fonts} = useBrand();
   const color = colorOf(p, it.color ?? (it.style === "stamp" ? "danger" : undefined));
-  const body: React.ReactNode = it.enter === "type" ? <Typed text={it.text ?? ""} it={it} /> : it.text;
+  const body: React.ReactNode = it.enter === "type" ? <Typed text={it.text ?? ""} it={it} /> : it.count ? <Counting it={it} /> : it.text;
   const style = it.style ?? "headline";
   const size = it.size ?? (style === "headline" ? 92 : style === "big" ? 170 : style === "mono" ? 26 : style === "note" ? 34 : 30);
   const base: React.CSSProperties = {color, whiteSpace: "pre-line", textAlign: it.align ?? "left", maxWidth: it.w, width: it.align && it.align !== "left" && it.w ? it.w : undefined, lineHeight: 1.05};
@@ -423,7 +474,16 @@ export const PaperPage: React.FC<{scene: Scene}> = ({scene}) => {
   const wl = scene.waterline;
   return (
     <div style={{position: "absolute", inset: 0, background: p.color, overflow: "hidden"}}>
-      <div style={{position: "absolute", inset: 0, scale: String(z), transformOrigin: "50% 45%"}}>
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          scale: String(z),
+          transformOrigin: "50% 45%",
+          // a slow handheld sway on top of the push-in, so a page never sits dead still
+          translate: `${Math.sin(frame / fps / 2.6) * 6}px ${Math.sin(frame / fps / 3.4) * 4}px`,
+        }}
+      >
         <PaperGround from={wl ?? 0} />
         {wl !== undefined ? <Waterline y={wl} /> : null}
         {(scene.items ?? []).map((it, i) => (

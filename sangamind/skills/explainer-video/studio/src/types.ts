@@ -68,7 +68,13 @@ export type Item = {
   arrow?: boolean;
   dashed?: boolean;
   width?: number;
-  enter?: "drop" | "fade" | "stamp" | "pop" | "write" | "type" | "sink" | "fall";
+  enter?: "drop" | "fade" | "stamp" | "pop" | "write" | "type" | "sink" | "fall" | "grow" | "sweep";
+  /** photo: a slow camera move inside the print (Ken Burns) */
+  move?: "in" | "out" | "left" | "right";
+  /** photo: push in on a point of the image: [x, y] as fractions, zoom */
+  focus?: [number, number, number];
+  /** text: the first number in the text counts up from zero on entrance */
+  count?: boolean;
   /** false = no keyboard sound for this typed item */
   sound?: boolean;
   seconds?: number;

@@ -30,6 +30,15 @@ def seconds(text):
     return sum(p * 60 ** i for i, p in enumerate(reversed(parts)))
 
 
+def count_frames(path):
+    """Decoded video frames in a file, or -1 if there is no such file."""
+    if not Path(path).exists():
+        return -1
+    r = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries",
+                        "stream=nb_read_frames", "-of", "csv=p=0", str(path)], capture_output=True, text=True, check=True)
+    return int(r.stdout.strip().split(",")[0])
+
+
 def check_untouched(old, new, start, end, delta, tol):
     """The change must stay inside [start, end): same sentences before it, same sentences shifted by delta after it.
     Sentences, not words: sentence times are where the voice clips were placed (exact), while word times are
@@ -83,9 +92,11 @@ def main():
     print(f"new stretch {a.start} -> {end + delta:.2f}s ({delta:+.2f}s), frames {first}-{last}")
 
     segment = video.with_name(video.stem + ".patch-segment.mp4")
-    cmd = remotion_bin(studio) + ["render", "Explainer", str(segment), f"--props={json.dumps({'video': a.video_id})}",
-                                  f"--frames={first}-{last}"]
-    subprocess.run(cmd, cwd=studio, check=True)
+    if count_frames(segment) != last - first + 1:  # a segment left by a failed join is reused, not re-rendered
+        cmd = remotion_bin(studio) + ["render", "Explainer", str(segment), f"--props={json.dumps({'video': a.video_id})}",
+                                      f"--frames={first}-{last}"]
+        subprocess.run(cmd, cwd=studio, check=True)
+    old_frames = count_frames(video)
 
     before = video.with_name(video.stem + ".before-patch.mp4")
     video.replace(before)
@@ -94,33 +105,39 @@ def main():
     # the old parts are already mastered; bring the new stretch to the same loudness before joining
     level = f"loudnorm=I={checks['loudness_lufs']}:TP={checks['true_peak_max'] - 0.5}:LRA=11,aresample=48000"
     norm = "aresample=48000,aformat=channel_layouts=stereo"
-    parts = [f"[0:v]trim=end_frame={first},setpts=PTS-STARTPTS[v0];[0:a]atrim=end={t0},asetpts=PTS-STARTPTS,{norm}[a0];",
-             f"[1:v]setpts=PTS-STARTPTS[v1];[1:a]{level},asetpts=PTS-STARTPTS,{norm}[a1];"]
-    # a stretch that runs to the end keeps no old tail (rounding would otherwise leave the old last frames on)
-    tail = end < old["duration"] - 2 / fps
-    if tail:
-        parts.append(f"[0:v]trim=start_frame={cut_after},setpts=PTS-STARTPTS[v2];"
-                     f"[0:a]atrim=start={t1},asetpts=PTS-STARTPTS,{norm}[a2];")
-    n = 3 if tail else 2
+    # Every part's sound is cut (or padded) to exactly its picture's length: the join lines parts up by their
+    # longest stream, so a few ms of extra audio (AAC priming) would add frames. An empty part still adds a
+    # frame or two, so a stretch from 0:00 keeps no old head and one that runs to the end keeps no old tail.
+    def fit(seconds):
+        return f"{norm},apad,atrim=end={seconds:.6f},asetpts=PTS-STARTPTS"
+    parts = []
+    if first > 0:
+        parts.append(f"[0:v]trim=end_frame={first},setpts=PTS-STARTPTS[v{len(parts)}];"
+                     f"[0:a]atrim=end={t0},asetpts=PTS-STARTPTS,{fit(first / fps)}[a{len(parts)}];")
+    parts.append(f"[1:v]setpts=PTS-STARTPTS[v{len(parts)}];"
+                 f"[1:a]{level},asetpts=PTS-STARTPTS,{fit((last - first + 1) / fps)}[a{len(parts)}];")
+    if cut_after < old_frames - 1:
+        parts.append(f"[0:v]trim=start_frame={cut_after},setpts=PTS-STARTPTS[v{len(parts)}];"
+                     f"[0:a]atrim=start={t1},asetpts=PTS-STARTPTS,{fit((old_frames - cut_after) / fps)}[a{len(parts)}];")
+    n = len(parts)
     graph = "".join(parts) + "".join(f"[v{i}][a{i}]" for i in range(n)) + f"concat=n={n}:v=1:a=1[v][a]"
     r = subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", str(before), "-i", str(segment),
                         "-filter_complex", graph, "-map", "[v]", "-map", "[a]", "-c:v", "libx264",
                         "-crf", str(pcfg["crf"]), "-preset", pcfg["preset"], "-pix_fmt", "yuv420p",
                         "-r", f"{num}/{den}", "-c:a", "aac", "-b:a", cfg["audio_bitrate"],
                         "-movflags", "+faststart", str(video)])
-    segment.unlink(missing_ok=True)
     if r.returncode:
         before.replace(video)
         sys.exit("ffmpeg failed; the original video is back in place")
 
     # the result must be exactly as long as the new timeline, to the frame
-    r = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries",
-                        "stream=nb_read_frames", "-of", "csv=p=0", str(video)], capture_output=True, text=True, check=True)
-    frames, want = int(r.stdout.strip().split(",")[0]), round(new["duration"] * fps)
+    frames, want = count_frames(video), round(new["duration"] * fps)
     if abs(frames - want) > 1:
         video.replace(video.with_name(video.stem + ".bad-patch.mp4"))
         before.replace(video)
-        sys.exit(f"the patched video has {frames} frames, the timeline needs {want}: original put back")
+        sys.exit(f"the patched video has {frames} frames, the timeline needs {want}: original put back "
+                 f"(the rendered stretch is kept as {segment.name} for the next try)")
+    segment.unlink(missing_ok=True)
 
     py = sys.executable
     subprocess.run([py, str(HERE / "master.py"), str(video)], check=True)

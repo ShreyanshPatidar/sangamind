@@ -6,6 +6,9 @@
 Sources (all free, licence checked per clip; anything NC / ND / unclear is skipped):
   pexels     modern stock video, free for commercial use. Needs a free key: pexels-key.txt next to this
              file or env PEXELS_API_KEY (https://www.pexels.com/api/). Skipped without one.
+             (New Pexels keys were paused in Nov 2026.)
+  pixabay    modern stock video, free for commercial use. Needs a free key: pixabay-key.txt next to
+             this file or env PIXABAY_API_KEY (https://pixabay.com/api/docs/). Skipped without one.
   wikimedia  Wikimedia Commons video: public domain and CC BY / BY-SA. No key.
   archive    Internet Archive: Prelinger and other public-domain / CC films. No key. Films are long,
              so use --start to pick where the clip begins.
@@ -67,6 +70,27 @@ def pexels(query, n):
     return out
 
 
+def pixabay(query, n):
+    key = os.environ.get("PIXABAY_API_KEY")
+    f = HERE / "pixabay-key.txt"
+    if not key and f.exists():
+        key = f.read_text(encoding="utf-8").strip()
+    if not key:
+        print("  pixabay: skipped (no key in pixabay-key.txt or PIXABAY_API_KEY)")
+        return []
+    q = urllib.parse.urlencode({"key": key, "q": query, "per_page": max(3, n), "safesearch": "true"})
+    data = get_json(f"https://pixabay.com/api/videos/?{q}", {})
+    out = []
+    for v in data.get("hits", [])[:n]:
+        sizes = [x for x in (v.get("videos") or {}).values() if x.get("url") and x.get("width")]
+        if not sizes:
+            continue
+        best = min(sizes, key=lambda x: abs(x["width"] - 1920))  # closest to 1080p
+        out.append({"url": best["url"], "source": v["pageURL"], "licence": "Pixabay Content License (free to use)",
+                    "author": v.get("user", "Pixabay"), "title": query, "start": 0})
+    return out
+
+
 def wikimedia(query, n):
     q = urllib.parse.urlencode({
         "action": "query", "format": "json", "generator": "search", "gsrnamespace": 6,
@@ -115,7 +139,7 @@ def archive(query, n):
     return out
 
 
-SOURCES = {"pexels": pexels, "wikimedia": wikimedia, "archive": archive}
+SOURCES = {"pexels": pexels, "pixabay": pixabay, "wikimedia": wikimedia, "archive": archive}
 
 
 # --- download, cut, sheet ---------------------------------------------------------------------------
@@ -166,7 +190,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("queries", nargs="+", help="what the clip should show, in plain words")
     ap.add_argument("--assets", required=True, help="the video's assets folder")
-    ap.add_argument("--sources", default="pexels,wikimedia,archive")
+    ap.add_argument("--sources", default="pexels,pixabay,wikimedia,archive")
     ap.add_argument("--per", type=int, default=3, help="clips per query per source")
     ap.add_argument("--seconds", type=float, default=15)
     ap.add_argument("--start", type=float, help="where in the source to start (long archive films)")
