@@ -126,6 +126,23 @@ A command succeeding does not mean it did the *right* thing. Check the contents.
 | "Left the other session's work alone" | You didn't edit it | `git status` shows their files still uncommitted/unchanged after your commit. |
 | "Staged only my hunks" | `git add -p` ran | Re-read the staged diff; confirm the exact hunks, nothing adjacent. |
 
+## Gates that block slop
+
+> "Just had an agent's PR get blocked because it added 100 bytes to a payload."
+> "You can prevent the slop, you just have to care enough to do it."
+
+Agents produce slop when nothing stops them. A review by eye misses it; a hard limit doesn't. Caring
+means writing the check that fails the build, then letting it fail the agent's work:
+
+- **Budgets**: bundle/payload size, page weight, query count, response time. A number in CI that a
+  PR may not cross. 100 bytes over is a fail, not a judgement call.
+- **Shape checks**: lint, types, schema validation of files the agent writes (the claude.ai upload
+  rejected `<link>` in a skill description; a check would have caught it before the upload).
+- **Diff scope**: the PR touches only the files the task names.
+
+When an agent's PR is blocked by a gate, fix the work to pass the gate. Never loosen the gate to
+pass the work, unless the user decides the limit itself was wrong.
+
 ## When To Apply
 
 **ALWAYS before:**
