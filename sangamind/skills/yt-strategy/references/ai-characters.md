@@ -33,6 +33,17 @@ write "AI CHARACTER" in the bio and make the reveal the hook.
 5. **Publish 10 clips over 10-14 days**, same name and avatar everywhere. Watch completion, shares and
    profile visits. The only question: do viewers want another episode? **Don't automate before
    this proof.**
+6. **Test 2-3 characters in parallel, not one.** Mark Tilbury's test (Nov 2026) is why: he built three
+   characters, picked the 7-day winner, dropped the other two, and the one he dropped went viral
+   (250K views) right after. A week is too short to judge, so keep posting on the runners-up until
+   the full 10-14 days are up.
+
+## Reality check: what the honest test earned
+
+Mark Tilbury, "I Tried The LAZIEST Way to Make Money With AI" (YouTube, 11M views, sponsored by
+Higgsfield): three AI characters from Claude + Higgsfield in 7 days. Result: **23 sales of a $12
+workbook = $276 revenue**, before costs. Nobody complained about the AI label. Measure our
+expectations against this figure, not the Jean Phil token money.
 
 ## Tools for identity and longer clips (checked 12 Oct 2026, prices move)
 

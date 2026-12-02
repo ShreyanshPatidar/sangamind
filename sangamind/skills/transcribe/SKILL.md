@@ -1,6 +1,6 @@
 ---
 name: transcribe
-description: Turn any link into English text — a video or audio link (YouTube, Instagram, X/Twitter, Facebook, TikTok, podcasts, media files) is transcribed; a text link (article, blog post, text-only social post) has its page text fetched instead. Then treat the result as the task. Use when the user pastes a link and wants it transcribed, read, summarised or acted on, or types /transcribe <link>.
+description: Turn any link into English text — a video or audio link (YouTube, Instagram, X/Twitter, Facebook, TikTok, podcasts, media files) is transcribed; a text link (article, blog post, text-only social post) has its page text fetched instead. Then treat the result as the task. Use when the user pastes a link and wants it transcribed, read, summarised or acted on, or types /transcribe followed by a link.
 when_to_use: Use for any message that contains a link — a video, reel, short or podcast (youtube.com, youtu.be, x.com, twitter.com, instagram.com, tiktok.com, facebook.com, podcast feeds) OR an article / blog post / text-only post / webpage — even with no instruction or only "what is this", "see this", "what does it say", "do this". Media links get transcribed; text links get their text fetched.
 ---
 
