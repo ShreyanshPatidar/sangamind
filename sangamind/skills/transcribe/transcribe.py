@@ -256,7 +256,15 @@ def main() -> int:
     except Exception as e:
         msg = str(e).splitlines()[0][:300]
         hint = ""
-        if re.search(r"login|private|cookies|sign in|rate|402|403", msg, re.I):
+        # Network blocks first: a proxy/firewall 403 also contains "403", but cookies won't fix it.
+        if re.search(r"proxy|tunnel connection failed|max retries exceeded|connectionerror|"
+                     r"name or service not known|getaddrinfo|nodename nor servname|timed out|"
+                     r"network is unreachable|connection refused", msg, re.I):
+            host = re.search(r"host='([^']+)'", msg) or re.search(r"https?://([^/\s]+)", a.url)
+            where = host.group(1) if host else "that site"
+            hint = (f"  This machine can't reach {where} (network or firewall block, not a login problem). "
+                    "Run it on a computer with normal internet access; cookies won't help.")
+        elif re.search(r"login|private|cookies|sign in|rate|402|403", msg, re.I):
             hint = "  This link needs a signed-in account: rerun with --cookies-browser chrome (or edge/firefox). Chrome must be closed for that on Windows."
         print(f"FAILED: {msg}{hint}", file=sys.stderr)
         return 1
