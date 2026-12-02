@@ -34,6 +34,10 @@ notification. Do not poll. The script already lowers its own priority and uses h
 - Private or login-only posts/pages (private Instagram, some X posts behind the login wall): rerun with
   `--cookies-browser chrome` (or `edge` / `firefox`) — this passes the browser's sign-in to both the
   media download and the text fetch. On Windows, Chrome must be closed for this.
+- `FAILED ... This machine can't reach <site>`: a network block, not a login problem, so cookies
+  won't help. Cloud sessions (Claude on web or mobile) usually can't reach X, Instagram or YouTube.
+  There, read the page in Claude in Chrome instead: post text, the YouTube "Show transcript"
+  panel, reel captions. If Chrome isn't connected, say so and ask the user to run it on their PC.
 - Poor Hindi quality: rerun with `--model medium` (slower, more accurate). Say so before doing it.
 - `--no-captions` forces speech-to-text when the captions are bad.
 
