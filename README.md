@@ -1,6 +1,6 @@
 # Sangamind
 
-**A Claude plugin marketplace — 18 skills and a Claude Code mod, in one install.**
+**A Claude plugin marketplace — 19 skills and a Claude Code mod, in one install.**
 
 *Sangamind = Sangam ("confluence") + mind.* A curated set of skills for Claude across chat (web,
 desktop, mobile), Cowork and Claude Code, plus **SwitchMod**, a Claude Code mod where every feature
@@ -25,6 +25,7 @@ Works wherever Claude runs. A few highlights:
 | **review-intake** | Handle review feedback with rigor, not performative agreement. |
 | **skill-writer** | Write, structure and fix Claude skills. |
 | **ship-audit** | One pre-launch audit, four areas — legal/privacy, accessibility (WCAG 2.2 AA), security & shipping readiness (RLS, secrets, tested restore, money-as-integers), and consumer store/marketing basics. Picks the areas that fit what's shipping. |
+| **brand-namer** | Name a product or brand and prove it's free: combination and wordplay names from any language (never a plain word or a typo-word), a screener for real words and sound-alikes, .com/.app checks at the registries, then app stores, famous owners, bad meanings and trademarks. |
 | **datagrid-helper** | Configure and debug the Indas DataGrid. |
 | **motion-design / explainer-video** | Make a finished motion/explainer video (Remotion, local). |
 
