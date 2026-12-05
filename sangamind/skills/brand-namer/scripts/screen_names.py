@@ -74,29 +74,57 @@ def say_score(n: str):
     return issues
 
 
+_BIGRAMS = None
+
+
+def rare_joins(n, words):
+    """Letter pairs English (and Spanish/Italian) words almost never use: they read as clumsy."""
+    global _BIGRAMS
+    if _BIGRAMS is None:
+        from collections import Counter
+        c = Counter()
+        for l in ("en", "es", "it"):
+            for w in words.get(l, ()):
+                if w.isalpha():
+                    c.update(w[i:i + 2] for i in range(len(w) - 1))
+        _BIGRAMS = c
+    total = sum(_BIGRAMS.values()) or 1
+    return [n[i:i + 2] for i in range(len(n) - 1) if _BIGRAMS[n[i:i + 2]] / total < 0.00025]
+
+
 def screen(name, words, common_en, avoid):
     n = re.sub(r"[^a-z]", "", name.lower())
     rejects, warns = [], []
 
     hits = [l for l in LANGS if n in words.get(l, ())] + (["hi"] if n in HINDI_ROMAN else [])
     if hits:
-        rejects.append(f"real word in {','.join(hits)}: will be taken/generic")
+        rejects.append(f"already a word/name in {','.join(hits)} (dictionary or a famous brand): taken/generic")
 
+    # Typo-words: one edit from a real word AND said the same way (Twyne~twine, Lyft~lift), or a real
+    # word with a vowel dropped (below). One letter off but sounding different is fine (Zillow, Figma).
     near = sorted(w for w in edits1(n) & words.get("en", common_en) if len(w) >= 5 and w != n)
-    if near and not hits:
-        rejects.append(f"one letter off a common word ({', '.join(near[:3])}): reads as a typo/autocorrect")
+    same_sound = [w for w in near if phonetic(w) == phonetic(n)]
+    if same_sound and not hits:
+        rejects.append(f"sounds exactly like '{same_sound[0]}' misspelled: reads as a typo/autocorrect")
+    elif near and not hits:
+        warns.append(f"one letter from '{near[0]}': fine if it sounds distinct, say it aloud")
 
     # vowel-dropped words: tethr -> tether, flickr -> flicker
-    if not hits and not near:
+    if not hits:
         for i in range(len(n) + 1):
             for v in "aeiou":
                 w = n[:i] + v + n[i:]
                 if w in words.get("en", common_en) and len(w) >= 5:
-                    rejects.append(f"'{w}' with a vowel dropped")
+                    rejects.append(f"'{w}' with a vowel dropped: reads as a typo")
+                    warns[:] = [x for x in warns if not x.startswith("one letter from")]
                     break
             else:
                 continue
             break
+
+    # Flickr-style: a word + "r" with the e dropped (stackr, scannr)
+    if not hits and len(n) > 4 and n.endswith("r") and n[-2] not in "aeiouy" and n[:-1] in words.get("en", common_en):
+        rejects.append(f"'{n[:-1]}' + dropped-e 'r' (Flickr style): reads as a typo, dated")
 
     key = phonetic(n)
     for a in avoid:
@@ -109,6 +137,12 @@ def screen(name, words, common_en, avoid):
     cliche = re.search(r"(ly|ify|io|hub|ster|able|zilla|ster|sy)$", n)
     if cliche:
         warns.append(f"overused startup ending '-{cliche.group(1)}': crowded, check stores hard")
+
+    bad = rare_joins(n, words)
+    if bad:
+        warns.append(f"clumsy join {', '.join(sorted(set(bad)))}: hard to read/say")
+    if re.search(r"(aa|ii|uu|[aeiou]{3})", n):
+        warns.append("vowels collide: say it aloud, try eliding one")
 
     # every real word inside it is fine (kin+amore) but flag ones a reader may misread
     warns += say_score(n)

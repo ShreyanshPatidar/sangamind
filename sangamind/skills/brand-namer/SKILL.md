@@ -22,14 +22,23 @@ are labelled "unchecked".**
   language.
 
 ## 2. Generate wide, privately
-Read `references/generation.md`. Make 30–50 raw names across 4–6 territories. Don't show them yet.
-
-## 3. Screen
+Read `references/generation.md`. Pick 4–6 territories, then build two root lists per territory
+(first parts, second parts) from any language. Let the script do the combining:
 ```bash
 pip install wordfreq   # once
-python3 scripts/screen_names.py -f raw.txt --avoid "<brands found so far>"
+python3 scripts/combine.py --a kin,dil,casa --b amore,nido,cara --both-ways --screen --avoid "<taken names>"
 ```
-Drop every REJECT. Keep WARN only with a reason.
+It makes compounds, overlap blends, elisions and clipped forms, then screens them (real words,
+typo-words, sound-alikes, clumsy joins). Add your own hand-made wordplay names too and screen them:
+```bash
+python3 scripts/screen_names.py -f mine.txt --avoid "<taken names>"
+```
+Aim for 30–50 PASS names before shortlisting. Don't show them to the user yet.
+
+## 3. Shortlist by ear
+From the PASS list keep 8–12: say each aloud, prefer ones with a second meaning (Kinamore =
+kin + amore and "kin and more"), drop anything you'd have to spell out on a phone call. Keep a
+WARN only if you can say why it's fine.
 
 ## 4. Domains
 ```bash
