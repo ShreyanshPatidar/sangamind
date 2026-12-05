@@ -28,7 +28,7 @@ it aloud first).
 | love (Hindi/Urdu) | prem, pyar, ishq, sneh, dil |
 | together (Hindi) | saath, sang, milan |
 
-## Step 3: techniques (mix them, 30+ raw names)
+## Step 3: techniques (`scripts/combine.py` does the first four; wordplay is yours)
 - **Compound**: short English word + root → kin+amore = Kinamore. The best results today.
 - **Blend**: overlap two words at a shared sound → amor+orbit = Amorbit.
 - **Clipped root + vowel ending**: vinculum → Vinca, Vincu; proximo → Proxa.
@@ -48,3 +48,10 @@ it aloud first).
 - Must sound fine said out loud: Parakin → "Parkin" (a drug). Say every finalist aloud.
 - Covers the whole product, not one slice (a "couples" word for an app that also does family,
   accountability and AI is too narrow).
+
+## Worked example (closeness app, December 2026)
+Territories: love, kin/people, home, near. Roots A: kin, dil, casa, luce. Roots B: amore, nido,
+cara, orbit. `combine.py --screen` → 20 PASS. By ear: Kinamore (second meaning "kin and more"),
+Casamore (home + love), Dilamore. Domains: kinamore.com + .app free. Searches: no app, no brand,
+no sound-alike. Lost on the way: Kinlo (Kynlo + kinlo.com skincare), Parakin (sounds like Parkin,
+a drug), Paramore (the band), Tethr (typo of tether, several Tethr apps).
