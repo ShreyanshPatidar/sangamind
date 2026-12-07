@@ -28,9 +28,15 @@ notification. Do not poll. The script already lowers its own priority and uses h
   and runs Whisper `small` with translation to English (a 10-minute video ≈ 2–4 minutes).
 - **No video or audio on the link (an article, a text-only tweet)?** It automatically falls back to
   **fetching the page's readable text** and saves that as the transcript — so a text link no longer
-  fails. `--text-only` skips the media step and goes straight to fetching text.
+  fails. `--text-only` skips the media step and goes straight to fetching text. This fallback runs
+  only when no media could be downloaded at all.
+- **A video with no speech (music-only reels, screen recordings)** is not a failure: the transcript
+  holds the post's caption and the script prints `FRAMES: <path>`, a sheet of 10 evenly spaced
+  frames. Read that image and describe what the video shows; on-screen text is in the frames.
 - Output: the last line is `TRANSCRIPT: <path>`. Read that file. (For a text link the file holds the
   page text, not timestamped lines.)
+- Only suggest cookies when the `FAILED` line itself says the site wants a sign-in (it then ends
+  with that hint). Never guess a login wall from any other failure.
 - Private or login-only posts/pages (private Instagram, some X posts behind the login wall): rerun with
   `--cookies-browser chrome` (or `edge` / `firefox`) — this passes the browser's sign-in to both the
   media download and the text fetch. On Windows, Chrome must be closed for this.

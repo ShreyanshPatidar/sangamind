@@ -23,6 +23,7 @@ import glob
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from datetime import datetime
@@ -132,7 +133,41 @@ def download_audio(url: str, workdir: str, cookies_browser: str | None):
     audio = glob.glob(os.path.join(workdir, "media.mp3")) or glob.glob(os.path.join(workdir, "media.*"))
     if not audio:
         raise RuntimeError("The audio could not be downloaded from that link.")
-    return (info or {}).get("title") or "video", audio[0]
+    info = info or {}
+    return info.get("title") or "video", audio[0], (info.get("description") or "").strip()
+
+
+def frames_sheet(url: str, workdir: str, cookies_browser: str | None, out_png: Path) -> Path | None:
+    """
+    For a video with no speech (music-only reels, screen recordings): a 5x2 contact sheet of evenly
+    spaced frames, so Claude can look at what is shown. None if the video can't be fetched.
+    """
+    import yt_dlp
+
+    opts = ydl_opts(workdir, cookies_browser) | {
+        "format": "worstvideo[height>=360]/best[height>=360]/worst",
+        "outtmpl": os.path.join(workdir, "frames.%(ext)s"),
+    }
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            ydl.extract_info(url, download=True)
+        video = glob.glob(os.path.join(workdir, "frames.*"))
+        if not video:
+            return None
+        probe = subprocess.run(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", video[0]],
+            capture_output=True, text=True, check=True,
+        )
+        every = max(float(probe.stdout.strip() or 10) / 10, 0.2)
+        subprocess.run(
+            ["ffmpeg", "-v", "error", "-y", "-i", video[0], "-vf", f"fps=1/{every:.3f},scale=360:-1,tile=5x2",
+             "-frames:v", "1", str(out_png)],
+            check=True,
+        )
+        return out_png if out_png.exists() else None
+    except Exception as e:
+        print(f"(could not make a frame sheet: {str(e).splitlines()[0][:120]})", file=sys.stderr)
+        return None
 
 
 def whisper_english(audio: str, model_size: str, threads: int):
@@ -195,7 +230,7 @@ def fetch_text(url: str, cookies_browser: str | None):
     if not text or len(text) < 20:
         text = meta_text or body_text
     if not text.strip():
-        raise RuntimeError("No readable text found on that page (it may be login-walled or JS-only).")
+        raise RuntimeError("the page has no readable text")
     return title, text.strip()
 
 
@@ -219,6 +254,9 @@ def main() -> int:
     try:
         title, lines, source, language = "video", None, "", ""
         text_body = None  # set only when we fall back to fetching page text
+        media_err = None  # why the media download failed, if it did
+        no_speech = False  # media downloaded, but Whisper heard nothing
+        caption = ""  # the post's own text, from the site
         if not a.no_captions:
             try:
                 title, lines = captions(a.url, workdir, a.cookies_browser)
@@ -228,29 +266,45 @@ def main() -> int:
         if not lines and not a.text_only:
             try:
                 print("Downloading audio…", file=sys.stderr)
-                title, audio = download_audio(a.url, workdir, a.cookies_browser)
+                title, audio, caption = download_audio(a.url, workdir, a.cookies_browser)
+            except Exception as e:  # No video/audio (e.g. a text post) → fall back to reading the page text.
+                media_err = str(e).splitlines()[0][:200]
+                print(f"(no video/audio: {media_err[:120]}) — reading page text instead…", file=sys.stderr)
+            else:
                 print(f"Transcribing to English with Whisper '{a.model}' on {threads} threads (low priority)…", file=sys.stderr)
                 language, lines = whisper_english(audio, a.model, threads)
                 source = f"speech-to-text, Whisper {a.model}, spoken language: {language}, translated to English"
-            except Exception as e:  # No video/audio (e.g. a text post) → fall back to reading the page text.
-                print(f"(no video/audio: {str(e).splitlines()[0][:120]}) — reading page text instead…", file=sys.stderr)
-        if not lines and text_body is None:
-            # Text fallback: an article, blog post, or a text-only social post.
-            title, text_body = fetch_text(a.url, a.cookies_browser)
+                no_speech = not lines
+        if not lines and not no_speech:
+            # Text fallback, only when there was no media at all: an article, blog post or text-only post.
+            try:
+                title, text_body = fetch_text(a.url, a.cookies_browser)
+            except Exception as e:
+                why = f"no video or audio could be downloaded ({media_err})" if media_err else "no video or audio here"
+                raise RuntimeError(f"{why}, and {str(e).splitlines()[0][:120]}") from None
             source = "page text (no audio/video on this link)"
-        if not lines and text_body is None:
-            print("No speech or readable text was found at that link.", file=sys.stderr)
-            return 2
 
         out_dir = Path(a.out)
         out_dir.mkdir(parents=True, exist_ok=True)
         path = out_dir / f"{datetime.now():%Y-%m-%d_%H%M}_{slug(title)}.txt"
         body = [f"Title: {title}", f"Link: {a.url}", f"Source: {source}", ""]
-        if text_body is not None:
+        sheet = None
+        if no_speech:
+            print("No speech in this video (music or silence) — making a frame sheet to look at instead…", file=sys.stderr)
+            sheet = frames_sheet(a.url, workdir, a.cookies_browser, path.with_name(path.stem + "_frames.png"))
+            body[2] = "Source: no speech in this video (music or silence); what it shows is in the frame sheet"
+            body.append(f"Post caption:\n{caption}" if caption else "Post caption: (none)")
+            if sheet:
+                body.append(f"\nFrame sheet (10 evenly spaced frames): {sheet}")
+        elif text_body is not None:
             body.append(text_body)
         else:
+            if caption:
+                body += [f"Post caption:\n{caption}", "", "Transcript:"]
             body += [f"[{stamp(t)}] {text}" for t, text in lines]
         path.write_text("\n".join(body) + "\n", encoding="utf-8")
+        if sheet:
+            print(f"FRAMES: {sheet}")
         print(f"TRANSCRIPT: {path}")
         return 0
     except Exception as e:
@@ -264,7 +318,7 @@ def main() -> int:
             where = host.group(1) if host else "that site"
             hint = (f"  This machine can't reach {where} (network or firewall block, not a login problem). "
                     "Run it on a computer with normal internet access; cookies won't help.")
-        elif re.search(r"login|private|cookies|sign in|rate|402|403", msg, re.I):
+        elif re.search(r"log ?in|private|cookies|sign in|rate.?limit|402|403", msg, re.I):
             hint = "  This link needs a signed-in account: rerun with --cookies-browser chrome (or edge/firefox). Chrome must be closed for that on Windows."
         print(f"FAILED: {msg}{hint}", file=sys.stderr)
         return 1
