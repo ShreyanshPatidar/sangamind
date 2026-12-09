@@ -73,8 +73,9 @@ ffmpeg). After editing code here: `python setup.py --workspace <path> --sync`.
 5. **Export** (voice + word timings + timeline): the same command without `--listen` (writes captions.srt
    for YouTube and credits.txt for the description into the render folder; cached voice is instant).
 6. **Layout check:** `_tools/.venv/Scripts/python _tools/layout_check.py _studio/public/<n>/timeline.json`
-   flags items that partly cover each other, text in the bottom strip / ruler / HUD, and stretches where
-   nothing changes for 8+ s. Fix every flag (move it, re-cue it, add a beat, or mark `"overlap": true`
+   flags items that partly cover each other, text in the bottom strip / ruler / HUD, anything running past the
+   frame edge (CUT), text too faint on the page (CONTRAST: WCAG 4.5:1 small styles, 3:1 headline/big/stamp),
+   and stretches where nothing changes for 8+ s. Fix every flag (move it, re-cue it, add a beat, or mark `"overlap": true`
    when it is on purpose) and re-run until clean.
 7. **Storyboard:** `_tools/.venv/Scripts/python _tools/storyboard.py <n> --studio _studio --out <render>`
    renders one still 70% into every scene and draws `storyboard.jpg` (time, length, words spoken;

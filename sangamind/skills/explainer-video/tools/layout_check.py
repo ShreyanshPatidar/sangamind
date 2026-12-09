@@ -8,6 +8,9 @@ Flags, per scene, with the time it happens:
   EDGE     text in the bottom strip (YouTube's captions and progress bar sit there), running into the
            depth ruler, or under the HUD
   STATIC   nothing new appears or leaves for longer than --static seconds (default 8) and no clip is playing
+  CUT      text, a photo or a drawing running past the edge of the 1920x1080 frame (cut off)
+  CONTRAST text whose colour is too close to the page colour (WCAG ratio below 4.5:1 for small styles,
+           3:1 for headline/big/stamp); text sitting on a photo is not judged, look at that frame
 
 Boxes are estimated from font sizes and image sizes, so treat a flag as "look at this frame", and a clean
 run as "probably fine". Exit code 1 when anything is flagged.
@@ -26,6 +29,40 @@ ZONES = {  # areas the HUD and the platform own
     "the depth readout": (1340, 40, W, 175),
     "the FILE stamp": (40, 40, 270, 115),
 }
+
+
+LARGE = {"headline", "big", "stamp"}  # WCAG "large text": 3:1 is enough
+
+
+def hex_rgb(c):
+    """'#rgb', '#rrggbb' or '#rrggbbaa' -> (r, g, b) in 0..1, or None for anything else."""
+    m = re.fullmatch(r"#?([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})", str(c or "").strip())
+    if not m:
+        return None
+    h = m.group(1)
+    if len(h) == 3:
+        h = "".join(ch * 2 for ch in h)
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def luminance(rgb):
+    lin = [v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4 for v in rgb]
+    return 0.2126 * lin[0] + 0.7152 * lin[1] + 0.0722 * lin[2]
+
+
+def contrast(a, b):
+    la, lb = sorted((luminance(a), luminance(b)), reverse=True)
+    return (la + 0.05) / (lb + 0.05)
+
+
+def text_color(it, paper):
+    """The colour Paper.tsx gives a text item (colorOf): a palette name or a raw colour."""
+    c = it.get("color") or ("danger" if it.get("style") == "stamp" else "ink")
+    if c == "highlight":
+        return paper.get("highlight") or paper.get("accent")
+    if c == "danger":
+        return paper.get("danger") or paper.get("ink")
+    return paper.get(c, c)
 
 
 def text_box(it):
@@ -108,6 +145,8 @@ def main():
     tl = Path(a.timeline)
     data = json.loads(tl.read_text(encoding="utf-8"))
     img_dir = tl.parent / "img"
+    paper = (data.get("brand") or {}).get("paper") or {}
+    page = hex_rgb(paper.get("color"))
     flags = 0
     for n, s in enumerate(data["scenes"]):
         if s.get("type") not in ("paper", "dive"):
@@ -149,6 +188,24 @@ def main():
             for zone, z in ZONES.items():
                 if inter(b, z) > 0.05 * (area(b) or 1):
                     out.append(f"  EDGE    {mmss(start + it.get('time', 0))}  {label(it)} runs into {zone}")
+            # cut off: part of the box lies outside the frame
+            if area(b) and inter(b, (0, 0, W, H)) < 0.98 * area(b):
+                out.append(f"  CUT     {mmss(start + it.get('time', 0))}  {label(it)} runs past the frame edge")
+        # contrast against the page, for text that is not sitting on a photo
+        if page:
+            photos = [b for it, b in zip(items, boxes) if b and it.get("kind") == "photo"]
+            for it, b in zip(items, boxes):
+                if it.get("kind") != "text" or not b or it.get("overlap"):
+                    continue
+                if any(inter(b, pb) > 0.3 * (area(b) or 1) for pb in photos):
+                    continue
+                rgb = hex_rgb(text_color(it, paper))
+                if not rgb:
+                    continue
+                need = 3.0 if it.get("style", "headline") in LARGE else 4.5
+                ratio = contrast(rgb, page)
+                if ratio < need:
+                    out.append(f"  CONTRAST {mmss(start + it.get('time', 0))}  {label(it)} is {ratio:.1f}:1 on the page (needs {need:g}:1)")
         if s.get("type") == "paper":
             moving = any(Path(it.get("src", "")).suffix.lower() in CLIP for it in items)
             typing = [it.get("time", 0) + len(it.get("text", "")) / 18 for it in items if it.get("enter") == "type"]
