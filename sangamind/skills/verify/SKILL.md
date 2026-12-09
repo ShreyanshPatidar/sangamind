@@ -126,6 +126,29 @@ A command succeeding does not mean it did the *right* thing. Check the contents.
 | "Left the other session's work alone" | You didn't edit it | `git status` shows their files still uncommitted/unchanged after your commit. |
 | "Staged only my hunks" | `git add -p` ran | Re-read the staged diff; confirm the exact hunks, nothing adjacent. |
 
+## Look at visual work before calling it done
+
+Anything a person will look at (a page, an app screen, an HTML report, a dashboard, a landing page,
+a deck rendered to HTML) is not done because it builds. Open it the way they will and check it:
+
+```
+node scripts/visual_check.mjs <url | file.html> [--out <folder>] [--only desktop|mobile]
+```
+
+It loads the page at desktop (1440×900) and phone (390×844) width, saves a full-page screenshot of
+each, and flags CUT (text clipped or past the edge), SCROLL-X (sideways scrolling), OVERLAP (text on
+text), CONTRAST (below WCAG 4.5:1, 3:1 for large text) and TINY (under 12px). Exit 1 means flags.
+Needs Playwright (`npm i -D playwright`, `npx playwright install chromium`); if the browser can't be
+downloaded it falls back to an installed Chrome/Edge, or `CHROME_PATH`.
+
+Then:
+1. Fix every flag, or say in one line why that flag is fine (a deliberate ellipsis, a decorative label).
+2. **Read both screenshots yourself.** A clean run only means nothing mechanical is wrong; layout,
+   wrong data, a broken image or an ugly result still need eyes.
+3. Run it again after fixing, and report what it shows, not what you expect.
+
+For an explainer video, `explainer-video/tools/layout_check.py` does the same job on the timeline.
+
 ## Gates that block slop
 
 > "Just had an agent's PR get blocked because it added 100 bytes to a payload."
