@@ -47,6 +47,8 @@ Skip any step = lying, not verifying
 | Regression test works | Red-green cycle verified | Test passes once |
 | Agent completed | VCS diff shows changes | Agent reports "success" |
 | Requirements met | Line-by-line checklist | Tests passing |
+| Screen or database change works | Its E2E spec ran and passed | Unit tests + typecheck; if E2E can't run here, say "E2E not run" |
+| Deploy is fine | No new runtime errors in the hour after (see below) | Build READY, homepage loads |
 
 ## Red Flags - STOP
 
@@ -115,6 +117,23 @@ experience it** — the deployed site, production, the actual user path — not 
 | "It's pushed / deployed" | `git commit` ran | `git push` output shows it reached the remote; the deploy built the new commit, not an old one. |
 | "The config is applied" | Added an env var / setting | The running app actually reads it (env vars take effect on the **next deploy**, not instantly). |
 | "Done" (a user-facing feature) | Happy path works | The **failure/empty/offline/error** states work too — break it on purpose and check (a sync-fail, an empty list, a declined action). Happy-path-only is not done. |
+
+## After it reaches production
+
+A green build only says the code compiled. Whether the change works is decided by what happens on the
+live app in the hour after it ships, so watch that hour before calling a deploy done.
+
+1. **The right commit is live.** The production deployment's commit equals the one you pushed, and it
+   is READY. On Vercel: `list_deployments` / `get_deployment`.
+2. **The user path works on the live URL,** as in the table above, failure states included.
+3. **No new errors for an hour.** Read runtime errors and logs for the new deployment
+   (`get_runtime_errors`, `get_runtime_logs`) and compare with the hour before it. A new error type,
+   or more of an old one, belongs to this change until shown otherwise; use the `debug` skill.
+4. **If the change caused it, propose rollback or fix-forward,** and say which and why. Rolling back
+   is promoting the previous deployment: a production change, so it is his call unless he has said
+   otherwise. Then log the slip with the `risk-review` skill (`docs/slips.md`).
+5. **If you can't watch the hour** (the session ends, no access to logs), say so plainly: "Deployed,
+   errors not checked yet." Never report a quiet hour you didn't see.
 
 ## Verify WHAT you changed, not just THAT a command ran
 
