@@ -169,6 +169,32 @@ def main():
     width = max(len(n) for n in names)
     for (verdict, why), n in rows:
         print(f"{verdict:6}  {n:<{width}}  {'; '.join(why)}")
+    for line in spread_check([n for (v, _), n in rows if v != "REJECT"]):
+        print(line)
+
+
+def spread_check(names):
+    """A shortlist is one idea repeated when its names share endings or all end in the same vowel.
+    (Dec 2026: Suryora/Hadora/Rangora and Sonabagh/Suryavan/Kiranvan were each rejected as one name.)"""
+    out, keep = [], [re.sub(r"[^a-z]", "", n.lower()) for n in names]
+    if len(keep) < 3:
+        return out
+    for k in (3, 2):
+        groups = {}
+        for orig, n in zip(names, keep):
+            groups.setdefault(n[-k:], []).append(orig)
+        limit = 1 if k == 3 else 2
+        for end, group in sorted(groups.items()):
+            if len(group) > limit:
+                out.append(f"ENDINGS -{end}: {', '.join(group)} - keep at most {limit} with this ending")
+    vowel = {}
+    for orig, n in zip(names, keep):
+        if n[-1] in "aeiou":
+            vowel.setdefault(n[-1], []).append(orig)
+    for v, group in vowel.items():
+        if len(group) > len(keep) / 2:
+            out.append(f"MIX: {len(group)} of {len(keep)} end in '{v}' - the list sounds like one language; add coined, English and short names")
+    return out
 
 
 if __name__ == "__main__":

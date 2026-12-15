@@ -1,62 +1,72 @@
 ---
 name: brand-namer
-description: Name a product, app, company or brand and prove the name is free - generates combination and wordplay names from roots in any language - never a plain word, never a typo-word, screens out real words and sound-alikes, checks .com/.app at the registries, and checks app stores, famous owners, bad meanings and trademarks. Use for "name my app", "rename", "is X taken", "find a domain", "brand name ideas".
-when_to_use: Use whenever a product, app, company, channel or brand needs a name, or a name needs checking - "name this", "rename my app", "is this name taken", "check this domain", "brand ideas", "the name is too common", or any name the user suggests.
+description: Name a product, app, company or brand and prove the name is free - no questions first, the first round is always a spread across six naming styles (coined, English twist, compound, short, local language, evocative) so the user points at a direction instead of answering a brief; screens out real words, typo-words, sound-alikes and repeated endings, then checks domains, app stores, famous owners, bad meanings and the trademark register in the right class. Use for "name my app", "rename", "is X taken", "find a domain", "brand name ideas", "suggest names", "more names".
+when_to_use: Use whenever a product, app, company, channel, brand or mark needs a name, or a name needs checking - "name this", "suggest names", "more names", "try more names", "rename my app", "is this name taken", "check this domain", "brand ideas", "the name is too common", or any name the user suggests.
 ---
 
 # Brand namer
 
-The goal is one name the user can own: no app or company using it, the domains buyable, nothing
-it sounds like. Most rounds fail because names are suggested before they're checked, so:
-**never present a name as an option until it has passed the checks below. Unchecked ideas
-are labelled "unchecked".**
+The goal is one name the user can own. Two ways a round fails, both seen in real use:
+1. **Names shown before they're checked.** Never present a name until it has passed the checks below;
+   anything unchecked is labelled "unchecked".
+2. **One idea shown ten times.** A list of `Sonabagh, Suryavan, Kiranvan` is one name, not three: same
+   language, same build, same ending. The user rejected a whole session of these (Dec 2026: "why is
+   everything ending with ora", "why bagh van, everything is Hindi"). Variety is the job.
 
-## 1. Brief (ask only what's missing; one short question max)
-- What it does and *everything* it covers (not one feature: a couples word for a family+AI app
-  is too narrow).
-- Who buys it and where (default: US/international users).
-- The feeling, in a few words.
-- Names already rejected or taken: these go into `--avoid`.
-- Language rule: roots from any language (Spanish, Italian, Latin, Greek, French, Hindi…) as
-  ingredients only. **Every name is a combination, blend or wordplay: never a direct word**, in any
-  language.
+## 1. No questions. Read the brief from what's already said
+Never open with a question: asking first makes the skill useless. Take what the conversation already
+says (what it is, who buys it, where, names rejected or taken) and fill the rest with defaults:
+- **Language: never assume one.** A mandi trader, an Indian buyer or a Hindi-speaking owner does not
+  mean Hindi names. Every round mixes languages unless the user named one.
+- Rejected, taken or sister-brand names go into `--avoid`.
+- Roots from any language are ingredients only: no plain word in any language is a name.
 
-## 2. Generate wide, privately
-Read `references/generation.md`. Pick 4–6 territories, then build two root lists per territory
-(first parts, second parts) from any language. Let the script do the combining:
+## 2. Round one is always a style spread
+Read `references/generation.md`. Build **8–12 names across all six styles, at most two per style**:
+
+| Style | What it is | Example shape |
+|---|---|---|
+| Coined | Invented, pronounceable, no meaning to look up | Zespri, Kodak, Citrova |
+| English twist | Two English words fused, or one bent | Sunvale, Ripeon |
+| Compound | Root + root across languages | Kinamore (kin + amore) |
+| Short | 4–5 letters, one beat, box-friendly | Ambro, Kesta |
+| Local language | Fused roots in the buyer's language (Hindi, Tamil, Spanish…) | Suryavan |
+| Evocative | A real image or place feeling, made ownable | Juno Grove |
+
+Hard rules for the list you show:
+- **No two names share an ending** (last 2–3 letters) unless the user asked for that family.
+- **No style above two names**, and no language above half the list.
+- `screen_names.py` flags repeated endings and one-language lists (`ENDINGS` / `MIX` lines): fix them
+  before showing anything.
+
+Generate wide privately first (aim for 30–50 PASS names across the styles):
 ```bash
 pip install wordfreq   # once
-python3 scripts/combine.py --a kin,dil,casa --b amore,nido,cara --both-ways --screen --avoid "<taken names>"
+python3 scripts/combine.py --a kin,dil,casa --b amore,nido,cara --both-ways --screen --avoid "<taken>"
+python3 scripts/screen_names.py -f mine.txt --avoid "<taken>"     # hand-made coined/English/short names
 ```
-It makes compounds, overlap blends, elisions and clipped forms, then screens them (real words,
-typo-words, sound-alikes, clumsy joins). Add your own hand-made wordplay names too and screen them:
-```bash
-python3 scripts/screen_names.py -f mine.txt --avoid "<taken names>"
-```
-Aim for 30–50 PASS names before shortlisting. Don't show them to the user yet.
+`combine.py` only joins the roots you give it: feed it roots from several languages, and write the
+coined, English and short names by hand. It cannot add variety its roots don't have.
 
 ## 3. Shortlist by ear
-From the PASS list keep 8–12: say each aloud, prefer ones with a second meaning (Kinamore =
-kin + amore and "kin and more"), drop anything you'd have to spell out on a phone call. Keep a
-WARN only if you can say why it's fine.
+Say each aloud. Prefer names with a second reading (Kinamore = "kin and more"). Drop anything you'd
+have to spell on a phone call. Keep a WARN only if you can say why it's fine.
 
-## 4. Domains
-```bash
-python3 scripts/check_domains.py -f survivors.txt          # .com .app getX.com tryX.com
-```
-If every line is `error`, the shell can't reach registries: use the browser fallback in
-`references/checks.md`. Keep names with name.app free (name.com free is the bonus).
+## 4. Checks: one name per search
+Combined `"A" OR "B" OR "C"` searches miss things: search each finalist on its own. Run every row of
+`references/checks.md` on the best 5–8: exact name, app stores, sound-alike spellings, famous owners,
+bad meanings in the buyers' languages, and the **trademark register in the product's class** (fresh
+fruit = class 31, apps = 9 + 42). Domains (`scripts/check_domains.py`) only when the thing will have a
+website; say so when skipped. Feed every brand found into `--avoid` and re-screen.
 
-## 5. Conflict checks on the best 5–8
-Run every row of `references/checks.md`: exact-name search, app stores, sound-alike spellings,
-famous owners, bad meanings, trademark links. Add each brand you find to `--avoid` and re-screen.
-
-## 6. Present
-Top 3–5 only, as a table: name · meaning · .com · .app · apps/companies found · sound-alikes ·
-verdict. Lead with one recommendation and why, in one or two lines. Name what you could not check
-(trademark search is a link for the user, not verified). Tell the user to buy the domains
-before announcing the name; you can't make purchases.
+## 5. Present
+- **Round one:** the spread as a table grouped by style: name · style · meaning · clash found · verdict.
+  Lead with one pick and why in a line, then let the user point ("more like Sunvale", "only coined").
+  No questions.
+- **Round two onwards:** go deep in the style the user pointed at, still with varied endings.
+- Name what wasn't checked (the trademark register is a link for the user to search, not verified).
+  Tell the user to buy domains and file the mark before announcing it; you can't do either.
 
 ## If the user suggests a name
-Run steps 3–5 on it immediately and give a straight yes/no with the evidence. If it fails, say
-what killed it and offer the closest name that passed.
+Run steps 3–4 on it immediately and give a straight yes/no with the evidence. If it fails, say what
+killed it and offer the closest name that passed.

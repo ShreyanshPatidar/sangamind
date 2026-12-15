@@ -7,6 +7,12 @@ Write 4–6 *feelings or metaphors* for the product before any name. For a close
 "keeping someone near", "a thread between two people", "home", "a promise kept".
 Each territory gives its own batch. One territory = one batch of ~10.
 
+## Step 1b: every territory in several styles
+A territory is a feeling, not a language. Write each one in at least three styles from the SKILL.md
+table (coined, English twist, compound, short, local language, evocative). Root lists that are all
+one language give a list that is all one language: mix them on purpose, and write the coined, English
+and short names by hand, since `combine.py` only joins what it is given.
+
 ## Step 2: build from roots (any language, never used plainly)
 Spanish, Italian, Latin, Greek, Portuguese, French, Hindi/Sanskrit/Urdu, English: all allowed as
 **ingredients**. A root is never the name on its own: no direct words in any language
@@ -55,3 +61,10 @@ cara, orbit. `combine.py --screen` → 20 PASS. By ear: Kinamore (second meaning
 Casamore (home + love), Dilamore. Domains: kinamore.com + .app free. Searches: no app, no brand,
 no sound-alike. Lost on the way: Kinlo (Kynlo + kinlo.com skincare), Parakin (sounds like Parkin,
 a drug), Paramore (the band), Tethr (typo of tether, several Tethr apps).
+
+## What a failed round looks like (fruit mark, December 2026)
+Brief: a second orange mark for a mandi firm in Rajasthan. Roots fed in were all Hindi (surya, sona,
+kesar, hado + -ora, -rasa, -bagh, -van), so every list came back as one idea: Suryora, Hadora,
+Rangora, then Sonabagh, Suryavan, Kiranvan, Arunvan. The owner rejected the pattern twice. A Hindi-
+speaking buyer is not a request for Hindi names. The spread that worked mixed styles: Sunvale
+(English twist), Citrova (coined), Ambro (short), Juno Grove (evocative), Suryavan (local language).
