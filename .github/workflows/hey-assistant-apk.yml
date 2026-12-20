@@ -41,6 +41,12 @@ jobs:
       - name: Test and build
         run: gradle testDebugUnitTest assembleDebug --no-daemon
 
+      - name: Show what takes the space
+        run: |
+          du -ah app/src/main/assets/model-en-us | sort -h | tail -12
+          unzip -lv app/build/outputs/apk/debug/app-debug.apk | sort -k3 -n | tail -12
+          ls -l app/build/outputs/apk/debug/app-debug.apk
+
       - name: Publish to the hey-assistant release
         env:
           GH_TOKEN: ${{ github.token }}

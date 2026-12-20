@@ -22,10 +22,15 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
-    androidResources {
-        // The Vosk model is unpacked from assets on first run.
-        noCompress += listOf("mdl", "fst", "int", "mat", "stats", "conf", "ie", "dubm")
+    buildTypes {
+        getByName("debug") {
+            // Strip unused code; keep Vosk and JNA, which are called from native code.
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
+    // Model files stay compressed in the APK; the app unpacks them once on first run.
 }
 
 dependencies {
