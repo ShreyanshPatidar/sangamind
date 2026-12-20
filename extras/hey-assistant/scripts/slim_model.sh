@@ -1,0 +1,35 @@
+#!/bin/sh
+# Replaces the model's big general-English language model (graph/Gr.fst, ~23 MB) with an empty
+# one. The app always runs Vosk with its own wake-phrase grammar, which takes Gr.fst's place, so
+# Gr.fst is never used; Vosk only needs a valid file there to load the model.
+# Keeps the change only if check_model.py proves the slim model hears the same as the full one.
+set -e
+MODEL="$1"
+HERE="$(cd "$(dirname "$0")" && pwd)"
+WORK="$(mktemp -d)"
+
+# Test speech: every wake phrase, plus ordinary sentences that must not fire it.
+mkdir -p "$WORK/wav"
+for t in "hey claude" "ok claude" "hey gemini" "ok gemini" "hey jarvis" "ok jarvis" \
+         "what is the weather today" "call my father" "the cloud is grey"; do
+  espeak-ng -s 140 -w "$WORK/raw.wav" "$t"
+  ffmpeg -loglevel error -y -i "$WORK/raw.wav" -ar 16000 -ac 1 -sample_fmt s16 "$WORK/wav/$t.wav"
+done
+
+echo "== full model"
+python3 "$HERE/check_model.py" "$MODEL" "$WORK/wav" || { echo "full model fails the check; leaving it as is"; exit 0; }
+
+# Same FST type as the original, one final state, no arcs.
+TYPE=$(fstinfo "$MODEL/graph/Gr.fst" | awk -F'  +' '/^fst type/{print $2}')
+printf '0\n' > "$WORK/empty.txt"
+fstcompile "$WORK/empty.txt" | fstconvert --fst_type="$TYPE" > "$WORK/Gr.fst"
+cp -r "$MODEL" "$WORK/slim"
+cp "$WORK/Gr.fst" "$WORK/slim/graph/Gr.fst"
+
+echo "== slim model"
+if python3 "$HERE/check_model.py" "$WORK/slim" "$WORK/wav"; then
+  cp "$WORK/Gr.fst" "$MODEL/graph/Gr.fst"
+  echo "slim model passed: Gr.fst replaced ($(wc -c < "$MODEL/graph/Gr.fst") bytes)"
+else
+  echo "slim model failed the check; keeping the full Gr.fst"
+fi

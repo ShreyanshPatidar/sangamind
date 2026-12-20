@@ -38,6 +38,13 @@ jobs:
           mv /tmp/vosk-model-small-en-us-0.15 "$DEST"
           uuidgen > "$DEST/uuid"
 
+      - name: Drop the unused general-English language model (only if the wake words still work)
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq espeak-ng libfst-tools ffmpeg >/dev/null
+          pip install --quiet vosk
+          sh scripts/slim_model.sh app/src/main/assets/model-en-us
+
       - name: Test and build
         run: gradle testDebugUnitTest assembleDebug --no-daemon
 
