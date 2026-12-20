@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="a11y_description">After you say a wake phrase, presses the voice button in Claude or Gemini so it starts listening without a tap. It reads only enough of that app\'s screen to find the button.</string>
+</resources>

@@ -41,6 +41,11 @@ Claude Code only. One mod, every feature a toggle: usage meter, output viewer, w
 guards against repeated failures / risky commands / edit collisions / overlapping test runs, an
 other-chats line, and a dev-server watch.
 
+### Optional extra: Hey Assistant (Android)
+Not a plugin, nothing loads into Claude. An Android app: say "Hey Claude", "Hey Gemini" or "Hey Jarvis"
+(your pick of the two) and that app opens in voice mode, screen off included. Offline wake word.
+APK on the **Hey Assistant (Android)** release; details in [`extras/hey-assistant`](extras/hey-assistant/README.md).
+
 ---
 
 ## Install
@@ -67,6 +72,7 @@ Skills without extra tooling work in Claude chat (web, desktop, mobile) and Cowo
 sangamind/      the skills plugin (skills/<name>/SKILL.md each)
 switchmod/      the Claude Code mod
 hookify/        hookify rule files
+extras/         optional extras, not part of any plugin (hey-assistant: Android wake-word app)
 docs/           notes, including LEARNINGS.md (log for future skill upgrades)
 .claude-plugin/ marketplace manifest
 ```

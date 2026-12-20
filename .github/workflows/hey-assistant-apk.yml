@@ -1,0 +1,54 @@
+name: Hey Assistant APK
+
+# Optional extra: builds extras/hey-assistant into an installable Android APK and puts it on
+# the "hey-assistant" release, so it can be downloaded straight from a phone.
+on:
+  push:
+    branches: [main]
+    paths: ["extras/hey-assistant/**", ".github/workflows/hey-assistant-apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: extras/hey-assistant
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Fetch the offline speech model (Vosk small English, Apache-2.0)
+        run: |
+          DEST=app/src/main/assets/model-en-us
+          mkdir -p app/src/main/assets
+          curl -sSL -o /tmp/m.zip https://alphacephei.com/vosk/models/vosk-model-small-en-us-0.15.zip
+          unzip -q /tmp/m.zip -d /tmp
+          mv /tmp/vosk-model-small-en-us-0.15 "$DEST"
+          uuidgen > "$DEST/uuid"
+
+      - name: Test and build
+        run: gradle testDebugUnitTest assembleDebug --no-daemon
+
+      - name: Publish to the hey-assistant release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app/build/outputs/apk/debug/app-debug.apk HeyAssistant.apk
+          gh release view hey-assistant >/dev/null 2>&1 || \
+            gh release create hey-assistant --title "Hey Assistant (Android)" \
+              --notes "Say Hey Claude, Hey Gemini or Hey Jarvis to open voice mode. Optional extra, not part of the plugin. Setup: extras/hey-assistant/README.md"
+          gh release upload hey-assistant HeyAssistant.apk --clobber

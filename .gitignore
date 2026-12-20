@@ -15,3 +15,10 @@ google-tts-key.txt
 .tts-cache/
 pexels-key.txt
 pixabay-key.txt
+
+# Android build output (extras/hey-assistant)
+extras/hey-assistant/.gradle/
+extras/hey-assistant/build/
+extras/hey-assistant/app/build/
+extras/hey-assistant/app/src/main/assets/model-en-us/
+extras/hey-assistant/local.properties
