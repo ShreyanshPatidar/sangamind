@@ -23,12 +23,15 @@ python3 "$HERE/check_model.py" "$MODEL" "$WORK/wav" || { echo "full model fails 
 # OpenFst tools can't read, but Vosk reads any registered FST type here.)
 printf '0\n' > "$WORK/empty.txt"
 fstcompile "$WORK/empty.txt" > "$WORK/Gr.fst"
+python3 "$HERE/extract_words.py" "$MODEL/graph/Gr.fst" "$WORK/words.txt"
 cp -r "$MODEL" "$WORK/slim"
 cp "$WORK/Gr.fst" "$WORK/slim/graph/Gr.fst"
+cp "$WORK/words.txt" "$WORK/slim/graph/words.txt"
 
 echo "== slim model"
 if python3 "$HERE/check_model.py" "$WORK/slim" "$WORK/wav"; then
   cp "$WORK/Gr.fst" "$MODEL/graph/Gr.fst"
+  cp "$WORK/words.txt" "$MODEL/graph/words.txt"
   echo "slim model passed: Gr.fst replaced ($(wc -c < "$MODEL/graph/Gr.fst") bytes)"
 else
   echo "slim model failed the check; keeping the full Gr.fst"
