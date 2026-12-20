@@ -36,4 +36,9 @@ Pushing a change under `extras/hey-assistant/` runs `.github/workflows/hey-assis
 which tests, builds and replaces the APK on the release. Each build is signed with a fresh debug
 key, so uninstall the old version before installing a new one.
 
+The APK is about 39 MB, nearly all of it the offline speech engine and model. The build drops
+the model's 23 MB general-English language model (unused: the app always listens with its own
+wake-phrase grammar), but only after `scripts/slim_model.sh` checks, on spoken samples, that the
+slim model hears every wake phrase exactly as the full one does.
+
 If Gemini or Claude renames its voice button, update `Assistant.kt`.
