@@ -7,7 +7,10 @@ say a wake phrase and Claude or Gemini opens straight into voice mode, even with
 |---|---|
 | Hey Claude / OK Claude | Claude voice mode |
 | Hey Gemini / OK Gemini | Gemini Live |
-| Hey Jarvis / OK Jarvis | whichever you pick in the app (Claude by default) |
+| Hey <your name> / OK <your name> | whichever you pick in the app (Claude by default) |
+
+Name your assistant on the app's first screen (Jarvis until you change it). Any one-word name
+the offline dictionary knows works; the app tells you if it doesn't.
 
 Wake-word detection is fully offline (Vosk). Nothing is recorded or sent anywhere.
 

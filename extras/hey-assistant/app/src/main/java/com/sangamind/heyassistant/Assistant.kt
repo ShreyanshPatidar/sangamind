@@ -46,7 +46,18 @@ object Hub {
     fun screenOff(ctx: Context) = prefs(ctx).getBoolean("screen_off", true)
     fun setScreenOff(ctx: Context, on: Boolean) = prefs(ctx).edit().putBoolean("screen_off", on).apply()
 
-    /** The app "Hey Jarvis" opens. Claude unless changed on the main screen. */
+    /** What you call your assistant; "hey <name>" opens [default]. */
+    fun name(ctx: Context): String = prefs(ctx).getString("name", null) ?: Phrases.DEFAULT_NAME
+    fun setName(ctx: Context, n: String) = prefs(ctx).edit().putString("name", n).apply()
+
+    /** True if Vosk knows [word], from the word list the build ships (always true without one). */
+    fun knowsWord(ctx: Context, word: String): Boolean = runCatching {
+        ctx.assets.open("model-en-us/graph/words.txt").bufferedReader().useLines { lines ->
+            lines.any { it.substringBefore(' ') == word }
+        }
+    }.getOrDefault(true)
+
+    /** The app your own name opens. Claude unless changed on the main screen. */
     fun default(ctx: Context): Assistant =
         Assistant.entries.firstOrNull { it.name == prefs(ctx).getString("default", null) } ?: Assistant.CLAUDE
     fun setDefault(ctx: Context, a: Assistant) = prefs(ctx).edit().putString("default", a.name).apply()

@@ -71,10 +71,10 @@ class ListenService : Service(), RecognitionListener {
             if (speech != null) return@post
             if (!screenOn && !Hub.screenOff(this)) return@post
             try {
-                val rec = Recognizer(m, 16000f, Phrases.grammar()).apply { setWords(true) }
+                val rec = Recognizer(m, 16000f, Phrases.grammar(Hub.name(this))).apply { setWords(true) }
                 firing = false
                 speech = SpeechService(rec, 16000f).also { it.startListening(this) }
-                notify("Listening · Hey Jarvis opens ${Hub.default(this).label}")
+                notify("Listening · Hey ${Hub.name(this).replaceFirstChar { it.uppercase() }} opens ${Hub.default(this).label}")
             } catch (e: Exception) {
                 Log.e(TAG, "start listening failed", e); notify("Microphone busy, retrying")
                 main.postDelayed({ resume() }, 5_000)
@@ -126,7 +126,7 @@ class ListenService : Service(), RecognitionListener {
     // Decide only on a finished utterance; partial results fire on half-heard speech.
     override fun onPartialResult(hypothesis: String) {}
     override fun onResult(hypothesis: String) {
-        val phrase = Phrases.heard(hypothesis) ?: return
+        val phrase = Phrases.heard(hypothesis, Hub.name(this)) ?: return
         if (firing) return
         firing = true
         val target = Phrases.route(phrase, Hub.default(this))

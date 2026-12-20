@@ -11,15 +11,20 @@ import android.provider.Settings
 import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.EditText
+import android.widget.Toast
+import android.text.InputType
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** One plain screen: setup steps, which app "Hey Jarvis" opens, start/stop and test buttons. */
+/** One plain screen: your assistant's name, which app it opens, setup, start/stop and tests. */
 class MainActivity : Activity() {
     private lateinit var status: TextView
+    private lateinit var opensHeader: TextView
+    private lateinit var sayText: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -30,6 +35,16 @@ class MainActivity : Activity() {
         }
         status = TextView(this).apply { textSize = 16f; setPadding(0, 0, 0, pad) }
         col.addView(status)
+
+        col.addView(header("Your assistant's name", pad))
+        val nameBox = EditText(this).apply {
+            setText(Hub.name(this@MainActivity).replaceFirstChar { it.uppercase() })
+            hint = "e.g. Jarvis, Friday, Max"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            isSingleLine = true
+        }
+        col.addView(nameBox)
+        col.addView(button("Save name") { saveName(nameBox.text.toString()) })
 
         col.addView(header("Setup (once)", pad))
         col.addView(button("1. Allow microphone") {
@@ -43,7 +58,8 @@ class MainActivity : Activity() {
         })
         col.addView(button("4. Autostart (Xiaomi, Oppo, Vivo, Realme)") { openAutostart() })
 
-        col.addView(header("\"Hey Jarvis\" opens", pad))
+        opensHeader = header("", pad)
+        col.addView(opensHeader)
         val group = RadioGroup(this)
         for (a in Assistant.entries) {
             group.addView(RadioButton(this).apply {
@@ -66,13 +82,28 @@ class MainActivity : Activity() {
         })
         for (a in Assistant.entries) col.addView(button("Test: open ${a.label} voice now") { test(a) })
 
-        col.addView(TextView(this).apply {
-            text = "Say:\n• Hey Claude / OK Claude → Claude\n• Hey Gemini / OK Gemini → Gemini\n• Hey Jarvis / OK Jarvis → the app picked above"
-            setPadding(0, pad, 0, 0)
-        })
+        sayText = TextView(this).apply { setPadding(0, pad, 0, 0) }
+        col.addView(sayText)
         setContentView(ScrollView(this).apply { addView(col) })
         if (intent.getBooleanExtra(EXTRA_START, false)) start()
     }
+
+    private fun saveName(typed: String) {
+        val n = Phrases.cleanName(typed)
+        val msg = when {
+            n == null -> "Use one word of letters, and not Claude, Gemini, Hey or OK"
+            !Hub.knowsWord(this, n) -> "\"$typed\" isn't in the offline dictionary, so it can't be heard. Try another name."
+            else -> {
+                Hub.setName(this, n)
+                Hub.listener?.let { it.pause(); it.resume() }
+                refresh()
+                "Saved. Say \"Hey ${title(n)}\""
+            }
+        }
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+    }
+
+    private fun title(n: String) = n.replaceFirstChar { it.uppercase() }
 
     private fun start() {
         Hub.setEnabled(this, true)
@@ -106,6 +137,9 @@ class MainActivity : Activity() {
     private fun refresh() {
         val mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
         val battery = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
+        val n = title(Hub.name(this))
+        opensHeader.text = "\"Hey $n\" opens"
+        sayText.text = "Say:\n• Hey $n / OK $n → ${Hub.default(this).label}\n• Hey Claude / OK Claude → Claude\n• Hey Gemini / OK Gemini → Gemini"
         status.text = buildString {
             appendLine("Microphone: ${if (mic) "allowed" else "NOT allowed"}")
             appendLine("Accessibility: ${if (Hub.accessibilityOn) "on" else "OFF"}")

@@ -15,7 +15,8 @@
 
     <application
         android:label="Hey Assistant"
-        android:icon="@android:drawable/ic_btn_speak_now"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="false">
 
         <activity android:name=".MainActivity" android:exported="true">

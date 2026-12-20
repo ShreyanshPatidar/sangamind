@@ -16,7 +16,7 @@ class PhrasesTest {
     }
 
     @Test fun hearsEveryPhraseSaidClearly() {
-        for (p in Phrases.ALL) assertEquals(p, Phrases.heard(result(p, 0.98, 0.97)))
+        for (p in Phrases.all("jarvis")) assertEquals(p, Phrases.heard(result(p, 0.98, 0.97), "jarvis"))
     }
 
     @Test fun rejectsPhraseInsideLongerSpeech() {
@@ -36,7 +36,21 @@ class PhrasesTest {
         assertNull(Phrases.heard("""{"text" : "ok claude"}"""))
     }
 
-    @Test fun routesNamedAppsAndJarvisToTheDefault() {
+    @Test fun hearsYourOwnNameOnlyAfterYouSetIt() {
+        assertEquals("hey friday", Phrases.heard(result("hey friday", 0.95, 0.95), "friday"))
+        assertNull(Phrases.heard(result("hey jarvis", 0.95, 0.95), "friday"))
+        assertEquals("hey claude", Phrases.heard(result("hey claude", 0.95, 0.95), "friday"))
+    }
+
+    @Test fun cleansTypedNames() {
+        assertEquals("friday", Phrases.cleanName("  Friday "))
+        assertNull(Phrases.cleanName("Claude"))
+        assertNull(Phrases.cleanName("two words"))
+        assertNull(Phrases.cleanName("x"))
+        assertNull(Phrases.cleanName("r2d2"))
+    }
+
+    @Test fun routesNamedAppsAndYourNameToTheDefault() {
         assertEquals(Assistant.CLAUDE, Phrases.route("hey claude", Assistant.GEMINI))
         assertEquals(Assistant.GEMINI, Phrases.route("ok gemini", Assistant.CLAUDE))
         assertEquals(Assistant.GEMINI, Phrases.route("hey jarvis", Assistant.GEMINI))
@@ -52,8 +66,8 @@ class PhrasesTest {
     }
 
     @Test fun grammarHasPhrasesDecoysAndUnknown() {
-        val g = Phrases.grammar()
-        for (p in Phrases.ALL) assertTrue(g.contains("\"$p\""))
+        val g = Phrases.grammar("jarvis")
+        for (p in Phrases.all("jarvis")) assertTrue(g.contains("\"$p\""))
         assertTrue(g.contains("\"cloud\""))
         assertTrue(g.endsWith("\"[unk]\"]"))
     }
