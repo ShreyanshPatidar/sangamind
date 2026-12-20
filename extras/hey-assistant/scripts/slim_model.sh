@@ -19,10 +19,10 @@ done
 echo "== full model"
 python3 "$HERE/check_model.py" "$MODEL" "$WORK/wav" || { echo "full model fails the check; leaving it as is"; exit 0; }
 
-# Same FST type as the original, one final state, no arcs.
-TYPE=$(fstinfo "$MODEL/graph/Gr.fst" | awk -F'  +' '/^fst type/{print $2}')
+# A plain FST with one final state and no arcs. (The original is an "ngram" FST, which the
+# OpenFst tools can't read, but Vosk reads any registered FST type here.)
 printf '0\n' > "$WORK/empty.txt"
-fstcompile "$WORK/empty.txt" | fstconvert --fst_type="$TYPE" > "$WORK/Gr.fst"
+fstcompile "$WORK/empty.txt" > "$WORK/Gr.fst"
 cp -r "$MODEL" "$WORK/slim"
 cp "$WORK/Gr.fst" "$WORK/slim/graph/Gr.fst"
 
