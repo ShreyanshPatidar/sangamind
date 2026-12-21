@@ -63,3 +63,35 @@ jobs:
             gh release create hey-assistant --title "Hey Assistant (Android)" \
               --notes "Say Hey Claude, Hey Gemini or Hey Jarvis to open voice mode. Optional extra, not part of the plugin. Setup: extras/hey-assistant/README.md"
           gh release upload hey-assistant HeyAssistant.apk --clobber
+
+  screenshot:
+    # Boots an emulator, opens the app and saves a picture of its screen to check the design.
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Download the APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download hey-assistant -R ${{ github.repository }} -p HeyAssistant.apk
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: |
+            adb install -r HeyAssistant.apk || true
+            adb shell am start -n com.sangamind.heyassistant/.MainActivity
+            sleep 8
+            adb exec-out screencap -p > screen-top.png
+            adb shell input swipe 500 1800 500 400 300
+            sleep 2
+            adb exec-out screencap -p > screen-bottom.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screen-*.png
