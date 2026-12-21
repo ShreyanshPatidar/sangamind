@@ -91,7 +91,10 @@ jobs:
             adb shell input swipe 500 1800 500 400 300
             sleep 2
             adb exec-out screencap -p > screen-bottom.png
-      - uses: actions/upload-artifact@v4
-        with:
-          name: screenshots
-          path: screen-*.png
+      - name: Save screenshots to the hey-assistant-screens branch
+        run: |
+          mkdir out && mv screen-*.png out/ && cd out
+          git init -q && git checkout -q -b hey-assistant-screens
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens ${{ github.sha }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" hey-assistant-screens
