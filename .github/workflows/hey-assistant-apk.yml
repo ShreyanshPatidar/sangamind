@@ -83,17 +83,23 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          profile: pixel_6
           script: |
             adb install -r HeyAssistant.apk || true
             adb shell am start -n com.sangamind.heyassistant/.MainActivity
             sleep 8
-            adb exec-out screencap -p > screen-top.png
-            adb shell input swipe 500 1800 500 400 300
+            adb exec-out screencap -p > screen-1-off.png
+            adb shell input swipe 540 2000 540 300 600
             sleep 2
-            adb exec-out screencap -p > screen-bottom.png
+            adb exec-out screencap -p > screen-2-scrolled.png
+            adb shell pm grant com.sangamind.heyassistant android.permission.RECORD_AUDIO
+            adb shell am force-stop com.sangamind.heyassistant
+            adb shell am start -n com.sangamind.heyassistant/.MainActivity --ez start true
+            sleep 8
+            adb exec-out screencap -p > screen-3-listening.png
       - name: Save screenshots to the hey-assistant-screens branch
         run: |
-          mkdir out && mv screen-*.png out/ && cd out
+          mkdir out && mv screen-*.png out/ && rm -f out/.keep && cd out
           git init -q && git checkout -q -b hey-assistant-screens
           git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens ${{ github.sha }}"
