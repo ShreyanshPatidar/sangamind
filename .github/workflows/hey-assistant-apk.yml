@@ -54,29 +54,20 @@ jobs:
           unzip -lv app/build/outputs/apk/debug/app-debug.apk | sort -k3 -n | tail -12
           ls -l app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Publish to the hey-assistant release
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Build a copy for the emulator (x86_64)
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk HeyAssistant.apk
-          gh release view hey-assistant >/dev/null 2>&1 || \
-            gh release create hey-assistant --title "Hey Assistant (Android)" \
-              --notes "Say Hey Claude, Hey Gemini or Hey Jarvis to open voice mode. Optional extra, not part of the plugin. Setup: extras/hey-assistant/README.md"
-          gh release upload hey-assistant HeyAssistant.apk --clobber
+          cp app/build/outputs/apk/debug/app-debug.apk ../../HeyAssistant.apk
+          gradle assembleDebug -Pemulator --no-daemon -q
+          cp app/build/outputs/apk/debug/app-debug.apk ../../HeyAssistant-x86.apk
 
-  screenshot:
-    # Boots an emulator, opens the app and saves a picture of its screen to check the design.
-    needs: build
-    runs-on: ubuntu-latest
-    steps:
       - name: Enable KVM
+        working-directory: .
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-      - name: Download the APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release download hey-assistant -R ${{ github.repository }} -p HeyAssistant.apk
+
+      # Opens the app on an emulator, screenshots it off, scrolled and listening, and keeps
+      # any crash log. The APK is only published if nothing crashed.
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -85,7 +76,7 @@ jobs:
           disable-animations: true
           profile: pixel_6
           script: |
-            adb install -r HeyAssistant.apk || true
+            adb install -r HeyAssistant-x86.apk
             adb shell am start -n com.sangamind.heyassistant/.MainActivity
             sleep 8
             adb exec-out screencap -p > screen-1-off.png
@@ -95,14 +86,34 @@ jobs:
             adb shell pm grant com.sangamind.heyassistant android.permission.RECORD_AUDIO
             adb shell am force-stop com.sangamind.heyassistant
             adb shell am start -n com.sangamind.heyassistant/.MainActivity --ez start true
-            sleep 8
+            sleep 12
             adb exec-out screencap -p > screen-3-listening.png
             adb logcat -d -b crash > screen-crash.txt || true
             adb logcat -d -s HeyAssistant:* AndroidRuntime:* VoskAPI:* > screen-log.txt || true
+
       - name: Save screenshots to the hey-assistant-screens branch
+        if: always()
+        working-directory: .
         run: |
-          mkdir out && mv screen-* out/ && rm -f out/.keep && cd out
+          mkdir out && mv screen-* out/ && cd out
           git init -q && git checkout -q -b hey-assistant-screens
           git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screens ${{ github.sha }}"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" hey-assistant-screens
+
+      - name: Stop if the app crashed
+        working-directory: .
+        run: |
+          if grep -q "nd.heyassistant\|com.sangamind.heyassistant" out/screen-crash.txt; then
+            echo "The app crashed on the emulator; not publishing."; head -30 out/screen-crash.txt; exit 1
+          fi
+
+      - name: Publish to the hey-assistant release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view hey-assistant >/dev/null 2>&1 || \
+            gh release create hey-assistant --title "Hey Assistant (Android)" \
+              --notes "Say Hey Claude, Hey Gemini or Hey <your name> to open voice mode. Optional extra, not part of the plugin. Setup: extras/hey-assistant/README.md"
+          gh release upload hey-assistant HeyAssistant.apk --clobber
