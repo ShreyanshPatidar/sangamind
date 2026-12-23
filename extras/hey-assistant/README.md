@@ -1,4 +1,4 @@
-# Hey Assistant (Android) — optional extra
+# Sangavox (Android) — optional extra
 
 Not part of the Sangamind plugin; nothing here loads into Claude. It's a small Android app:
 say a wake phrase and Claude or Gemini opens straight into voice mode, even with the screen off.

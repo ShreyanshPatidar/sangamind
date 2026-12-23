@@ -85,7 +85,7 @@ class MainActivity : Activity() {
         header.addView(ImageView(this).apply {
             setImageResource(R.mipmap.ic_launcher)
         }, LinearLayout.LayoutParams(dp(34), dp(34)).apply { rightMargin = dp(10) })
-        header.addView(label("Hey Assistant", 18f, text, medium = true),
+        header.addView(label("Sangavox", 18f, text, medium = true),
             LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         statusChip = label("", 13f, text, medium = true).apply { setPadding(dp(12), dp(6), dp(12), dp(6)) }
         header.addView(statusChip)

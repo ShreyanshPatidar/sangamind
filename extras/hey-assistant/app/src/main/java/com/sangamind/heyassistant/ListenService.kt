@@ -147,7 +147,7 @@ class ListenService : Service(), RecognitionListener {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, "listen")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("Hey Assistant")
+            .setContentTitle("Sangavox")
             .setContentText(text)
             .setContentIntent(open)
             .setOngoing(true)

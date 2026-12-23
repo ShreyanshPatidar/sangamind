@@ -16,7 +16,7 @@
     </queries>
 
     <application
-        android:label="Hey Assistant"
+        android:label="Sangavox"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.NoActionBar"
@@ -44,7 +44,7 @@
         <service
             android:name=".VoiceButtonService"
             android:exported="true"
-            android:label="Hey Assistant"
+            android:label="Sangavox"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />

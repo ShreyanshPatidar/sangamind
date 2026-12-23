@@ -65,7 +65,7 @@ object Updater {
         val target = File(activity.getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), "HeyAssistant.apk")
         target.delete()
         val id = dm.enqueue(DownloadManager.Request(Uri.parse(APK_URL))
-            .setTitle("Hey Assistant update")
+            .setTitle("Sangavox update")
             .setMimeType("application/vnd.android.package-archive")
             .setDestinationUri(Uri.fromFile(target))
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE))

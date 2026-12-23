@@ -41,10 +41,10 @@ Claude Code only. One mod, every feature a toggle: usage meter, output viewer, w
 guards against repeated failures / risky commands / edit collisions / overlapping test runs, an
 other-chats line, and a dev-server watch.
 
-### Optional extra: Hey Assistant (Android)
+### Optional extra: Sangavox (Android)
 Not a plugin, nothing loads into Claude. An Android app: say "Hey Claude", "Hey Gemini" or "Hey Jarvis"
 (your pick of the two) and that app opens in voice mode, screen off included. Offline wake word.
-APK on the **Hey Assistant (Android)** release; details in [`extras/hey-assistant`](extras/hey-assistant/README.md).
+APK on the **hey-assistant** release; details in [`extras/hey-assistant`](extras/hey-assistant/README.md).
 
 ---
 
