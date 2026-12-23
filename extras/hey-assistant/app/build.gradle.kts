@@ -11,8 +11,9 @@ android {
         applicationId = "com.sangamind.heyassistant"
         minSdk = 29
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        // CI passes its run number, so every published build is newer than the last.
+        versionCode = (project.findProperty("versionCode") as String?)?.toInt() ?: 1
+        versionName = "0.1.$versionCode"
         // Phones are arm64. The emulator check builds an x86_64 copy (-Pemulator) so it runs natively.
         ndk { abiFilters += if (project.hasProperty("emulator")) listOf("x86_64") else listOf("arm64-v8a") }
     }
@@ -23,8 +24,21 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
 
+    // One fixed key (from repo secrets, via env) so new versions install over old ones.
+    // Without it the build falls back to a throwaway debug key.
+    val keystore = System.getenv("HEY_KEYSTORE_FILE")?.let { file(it) }?.takeIf { it.exists() }
+    if (keystore != null) {
+        signingConfigs.create("fixed") {
+            storeFile = keystore
+            storePassword = System.getenv("HEY_KEY_PASSWORD")
+            keyAlias = "heyassistant"
+            keyPassword = System.getenv("HEY_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         getByName("debug") {
+            if (keystore != null) signingConfig = signingConfigs.getByName("fixed")
             // Strip unused code; keep Vosk and JNA, which are called from native code.
             isMinifyEnabled = true
             isShrinkResources = true

@@ -45,8 +45,22 @@ jobs:
           pip install --quiet vosk
           sh scripts/slim_model.sh app/src/main/assets/model-en-us
 
+      - name: Load the fixed signing key, if the repo has one
+        env:
+          KEYSTORE_B64: ${{ secrets.HEY_ASSISTANT_KEYSTORE }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "HEY_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "Signing with the fixed key"
+          else
+            echo "::warning::No HEY_ASSISTANT_KEYSTORE secret: signing with a throwaway key, so this build can't update over an older one"
+          fi
+
       - name: Test and build
-        run: gradle testDebugUnitTest assembleDebug --no-daemon
+        env:
+          HEY_KEY_PASSWORD: ${{ secrets.HEY_ASSISTANT_KEY_PASSWORD }}
+        run: gradle testDebugUnitTest assembleDebug -PversionCode=${{ github.run_number }} --no-daemon
 
       - name: Show what takes the space
         run: |
@@ -57,7 +71,7 @@ jobs:
       - name: Build a copy for the emulator (x86_64)
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk ../../HeyAssistant.apk
-          gradle assembleDebug -Pemulator --no-daemon -q
+          gradle assembleDebug -Pemulator -PversionCode=${{ github.run_number }} --no-daemon -q
           cp app/build/outputs/apk/debug/app-debug.apk ../../HeyAssistant-x86.apk
 
       - name: Enable KVM
@@ -116,4 +130,7 @@ jobs:
           gh release view hey-assistant >/dev/null 2>&1 || \
             gh release create hey-assistant --title "Hey Assistant (Android)" \
               --notes "Say Hey Claude, Hey Gemini or Hey <your name> to open voice mode. Optional extra, not part of the plugin. Setup: extras/hey-assistant/README.md"
+          printf '{"versionCode": %s, "versionName": "0.1.%s"}\n' "${{ github.run_number }}" "${{ github.run_number }}" > version.json
+          # APK first, then version.json, so the app never sees a version whose APK isn't up yet.
           gh release upload hey-assistant HeyAssistant.apk --clobber
+          gh release upload hey-assistant version.json --clobber

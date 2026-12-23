@@ -61,6 +61,12 @@ class MainActivity : Activity() {
     private lateinit var segGemini: TextView
     private lateinit var screenOffSwitch: Switch
     private lateinit var wakeRows: LinearLayout
+    private lateinit var updateCard: LinearLayout
+    private lateinit var updateTitle: TextView
+    private lateinit var updateSub: TextView
+    private lateinit var versionValue: TextView
+    private var latest: Updater.Latest? = null
+    private var checkedThisLaunch = false
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -84,6 +90,21 @@ class MainActivity : Activity() {
         statusChip = label("", 13f, text, medium = true).apply { setPadding(dp(12), dp(6), dp(12), dp(6)) }
         header.addView(statusChip)
         col.addView(header, full().apply { topMargin = dp(8) })
+
+        // Update banner, only when a newer version is out.
+        updateCard = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(Color.parseColor("#2A1A10"), dp(16))
+            setPadding(dp(16), dp(12), dp(12), dp(12))
+            visibility = View.GONE
+        }
+        val updWords = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        updateTitle = label("", 15f, text, medium = true)
+        updateSub = label("", 13f, muted)
+        updWords.addView(updateTitle); updWords.addView(updateSub)
+        updateCard.addView(updWords, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        updateCard.addView(pillButton("Update") { update() })
+        col.addView(updateCard, full().apply { topMargin = dp(14) })
 
         // Hero.
         wave = WaveButton(this).apply { setOnClickListener { if (Hub.listener != null) stopListening() else start() } }
@@ -147,6 +168,12 @@ class MainActivity : Activity() {
         tryCard.addView(row("Open Gemini Live", "Without saying anything", appBadge(Assistant.GEMINI, small = true), chevron = true) { test(Assistant.GEMINI) })
         col.addView(tryCard, full())
 
+        col.addView(section("ABOUT"))
+        val aboutCard = cardView()
+        versionValue = label("", 14f, muted)
+        aboutCard.addView(row("Version ${Updater.installedName(this)}", null, versionValue, chevron = true) { checkForUpdate(manual = true) })
+        col.addView(aboutCard, full())
+
         col.addView(label("Works offline. Nothing you say is recorded or sent anywhere.", 13f, muted).apply {
             gravity = Gravity.CENTER
         }, full().apply { topMargin = dp(20) })
@@ -161,7 +188,10 @@ class MainActivity : Activity() {
         if (intent.getBooleanExtra(EXTRA_START, false)) start()
     }
 
-    override fun onResume() { super.onResume(); refresh() }
+    override fun onResume() {
+        super.onResume(); refresh()
+        if (!checkedThisLaunch) { checkedThisLaunch = true; checkForUpdate(manual = false) }
+    }
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
         refresh()
         if (micAllowed() && pendingStart) { pendingStart = false; start() }
@@ -187,6 +217,27 @@ class MainActivity : Activity() {
     private fun test(a: Assistant) {
         if (Hub.listener == null && micAllowed()) startForegroundService(Intent(this, ListenService::class.java))
         wave.postDelayed({ Hub.listener?.let { it.pause(); it.open(a) } ?: Hub.open(this, a) }, 500)
+    }
+
+    private fun checkForUpdate(manual: Boolean) {
+        versionValue.text = "Checking…"
+        Updater.check { l ->
+            latest = l
+            val newer = l != null && l.code > Updater.installedCode(this)
+            versionValue.text = when { l == null -> "Can't check now"; newer -> "Update ready"; else -> "Up to date" }
+            if (newer) {
+                updateTitle.text = "Update available"
+                updateSub.text = "Version ${l!!.name} · you have ${Updater.installedName(this)}"
+                updateCard.visibility = View.VISIBLE
+            } else {
+                updateCard.visibility = View.GONE
+                if (manual && l != null) Toast.makeText(this, "You have the latest version", Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
+    private fun update() {
+        Updater.downloadAndInstall(this) { msg -> updateSub.text = msg }
     }
 
     private fun renameDialog() {
