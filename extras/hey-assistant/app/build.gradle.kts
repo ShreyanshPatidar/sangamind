@@ -30,9 +30,10 @@ android {
     if (keystore != null) {
         signingConfigs.create("fixed") {
             storeFile = keystore
-            storePassword = System.getenv("HEY_KEY_PASSWORD")
+            val pw = System.getenv("HEY_KEY_PASSWORD")?.takeIf { it.isNotEmpty() } ?: System.getenv("HEY_KEY_PASSWORD_SECRET")
+            storePassword = pw
             keyAlias = "heyassistant"
-            keyPassword = System.getenv("HEY_KEY_PASSWORD")
+            keyPassword = pw
         }
     }
 

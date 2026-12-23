@@ -45,21 +45,43 @@ jobs:
           pip install --quiet vosk
           sh scripts/slim_model.sh app/src/main/assets/model-en-us
 
+      # One-time setup: if there's no signing key yet but you've added a HEY_SETUP_TOKEN secret
+      # (a fine-grained token with Secrets: read and write on this repo), make a key here and save
+      # it, with its password, as the two HEY_ASSISTANT_* secrets. The key is never printed.
+      - name: Create the permanent signing key (first run only)
+        env:
+          HAVE_KEY: ${{ secrets.HEY_ASSISTANT_KEYSTORE != '' }}
+          SETUP_TOKEN: ${{ secrets.HEY_SETUP_TOKEN }}
+        run: |
+          if [ "$HAVE_KEY" = "true" ] || [ -z "$SETUP_TOKEN" ]; then exit 0; fi
+          umask 077
+          PW=$(openssl rand -hex 24)
+          echo "::add-mask::$PW"
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/release.jks" -alias heyassistant \
+            -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PW" -keypass "$PW" \
+            -dname "CN=Shreyansh Patidar, O=Sangamind" >/dev/null 2>&1
+          base64 -w0 "$RUNNER_TEMP/release.jks" | GH_TOKEN="$SETUP_TOKEN" gh secret set HEY_ASSISTANT_KEYSTORE -R "$GITHUB_REPOSITORY"
+          printf %s "$PW" | GH_TOKEN="$SETUP_TOKEN" gh secret set HEY_ASSISTANT_KEY_PASSWORD -R "$GITHUB_REPOSITORY"
+          echo "HEY_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          echo "HEY_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
+          echo "Permanent signing key created and saved as repo secrets. You can delete HEY_SETUP_TOKEN now."
+
       - name: Load the fixed signing key, if the repo has one
         env:
           KEYSTORE_B64: ${{ secrets.HEY_ASSISTANT_KEYSTORE }}
         run: |
+          if [ -n "$HEY_KEYSTORE_FILE" ]; then echo "Signing with the key made in the step above"; exit 0; fi
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "HEY_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
             echo "Signing with the fixed key"
           else
-            echo "::warning::No HEY_ASSISTANT_KEYSTORE secret: signing with a throwaway key, so this build can't update over an older one"
+            echo "::warning::No signing key yet: this build uses a throwaway key, so it can't update over an older one"
           fi
 
       - name: Test and build
         env:
-          HEY_KEY_PASSWORD: ${{ secrets.HEY_ASSISTANT_KEY_PASSWORD }}
+          HEY_KEY_PASSWORD_SECRET: ${{ secrets.HEY_ASSISTANT_KEY_PASSWORD }}
         run: gradle testDebugUnitTest assembleDebug -PversionCode=${{ github.run_number }} --no-daemon
 
       - name: Show what takes the space
@@ -70,7 +92,7 @@ jobs:
 
       - name: Build a copy for the emulator (x86_64)
         env:
-          HEY_KEY_PASSWORD: ${{ secrets.HEY_ASSISTANT_KEY_PASSWORD }}
+          HEY_KEY_PASSWORD_SECRET: ${{ secrets.HEY_ASSISTANT_KEY_PASSWORD }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk ../../HeyAssistant.apk
           gradle assembleDebug -Pemulator -PversionCode=${{ github.run_number }} --no-daemon -q
