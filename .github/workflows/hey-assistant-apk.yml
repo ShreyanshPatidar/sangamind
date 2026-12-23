@@ -69,6 +69,8 @@ jobs:
           ls -l app/build/outputs/apk/debug/app-debug.apk
 
       - name: Build a copy for the emulator (x86_64)
+        env:
+          HEY_KEY_PASSWORD: ${{ secrets.HEY_ASSISTANT_KEY_PASSWORD }}
         run: |
           cp app/build/outputs/apk/debug/app-debug.apk ../../HeyAssistant.apk
           gradle assembleDebug -Pemulator -PversionCode=${{ github.run_number }} --no-daemon -q
