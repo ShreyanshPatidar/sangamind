@@ -191,6 +191,7 @@ class MainActivity : Activity() {
 
     private fun logLine(said: String) {
         val e = Parser.parse(said)
+        android.util.Log.i(ListenService.TAG, "log \"$said\" -> $e")
         if (e == null) {
             Toast.makeText(this, "Couldn't match \u201C$said\u201D to a food or an exercise. Long-press Log to type it.", Toast.LENGTH_LONG).show()
             return
@@ -202,6 +203,7 @@ class MainActivity : Activity() {
 
     private fun refreshLog() {
         val today = DailyLog.today(this)
+        android.util.Log.i(ListenService.TAG, "today has ${today.size} entries of ${DailyLog.all(this).size}")
         val sum = today.mapNotNull { (it.entry as? Entry.Food)?.macros }.fold(Macros.ZERO) { a, b -> a + b }
         totalsRow.removeAllViews()
         listOf("${sum.p.toInt()} g" to "protein", "${sum.c.toInt()} g" to "carbs", "${sum.f.toInt()} g" to "fat", "${sum.kcal.toInt()}" to "kcal")

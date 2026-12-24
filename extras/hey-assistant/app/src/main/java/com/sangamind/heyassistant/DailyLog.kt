@@ -135,7 +135,11 @@ object DailyLog {
     }
 
     fun all(ctx: Context): List<Saved> = runCatching {
-        file(ctx).readLines().mapNotNull { runCatching { fromJson(JSONObject(it)) }.getOrNull() }
+        file(ctx).readLines().filter { it.isNotBlank() }.mapNotNull { line ->
+            runCatching { fromJson(JSONObject(line)) }
+                .onFailure { android.util.Log.w("HeyAssistant", "unreadable log line: $line", it) }
+                .getOrNull()
+        }
     }.getOrDefault(emptyList())
 
     fun today(ctx: Context): List<Saved> {
