@@ -122,6 +122,7 @@ class MainActivity : Activity() {
         setContentView(scroll)
         scroll.requestApplyInsets()
         if (intent.getBooleanExtra(EXTRA_START, false)) start()
+        if (intent.getBooleanExtra("open_skills", false)) startActivity(Intent(this, SkillsActivity::class.java))
     }
 
     // ---- building ----
