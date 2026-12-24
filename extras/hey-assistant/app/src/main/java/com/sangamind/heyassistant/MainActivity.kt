@@ -108,6 +108,16 @@ class MainActivity : Activity() {
         page.addView(buildBody(), full())
 
         val scroll = ScrollView(this).apply { setBackgroundColor(bg); addView(page); isFillViewport = true }
+        // Once the panel scrolls away, a strip in the page colour sits under the status bar
+        // so the clock never lands on top of settings text.
+        val scrim = View(this).apply { setBackgroundColor(bg); alpha = 0f }
+        var topInset = 0
+        scroll.setOnScrollChangeListener { _, _, y, _, _ ->
+            scrim.alpha = if (y > hero.height - topInset) 1f else 0f
+        }
+        val root = FrameLayout(this)
+        root.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+        root.addView(scrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0))
         // The panel runs under the status bar; its content and the page end stay clear of the bars.
         scroll.setOnApplyWindowInsetsListener { _, insets ->
             val (top, bottom) = if (Build.VERSION.SDK_INT >= 30) {
@@ -117,11 +127,18 @@ class MainActivity : Activity() {
             }
             hero.setPadding(dp(24), top + dp(14), dp(24), dp(24))
             page.setPadding(0, 0, 0, bottom)
+            topInset = top
+            scrim.layoutParams = scrim.layoutParams.apply { height = top }
             insets
         }
-        setContentView(scroll)
+        setContentView(root)
         scroll.requestApplyInsets()
         if (intent.getBooleanExtra(EXTRA_START, false)) start()
+        if (intent.getBooleanExtra("open_skills", false)) startActivity(Intent(this, SkillsActivity::class.java))
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
         if (intent.getBooleanExtra("open_skills", false)) startActivity(Intent(this, SkillsActivity::class.java))
     }
 

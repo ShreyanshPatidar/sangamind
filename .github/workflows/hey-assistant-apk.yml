@@ -121,9 +121,13 @@ jobs:
             adb shell input swipe 540 2000 540 300 600
             sleep 2
             adb exec-out screencap -p > screen-5-dark-scrolled.png
+            adb shell am force-stop com.sangamind.heyassistant
             adb shell am start -n com.sangamind.heyassistant/.MainActivity --ez open_skills true
-            sleep 4
+            sleep 5
             adb exec-out screencap -p > screen-6-skills.png
+            adb shell input swipe 540 2000 540 600 600
+            sleep 2
+            adb exec-out screencap -p > screen-7-skills-list.png
             adb logcat -d -b crash > screen-crash.txt || true
             adb logcat -d -s HeyAssistant:* AndroidRuntime:* VoskAPI:* > screen-log.txt || true
 
