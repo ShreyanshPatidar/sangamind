@@ -1,0 +1,33 @@
+--------- beginning of main
+12-24 14:04:15.159   337   337 D AndroidRuntime: >>>>>> START com.android.internal.os.ZygoteInit uid 0 <<<<<<
+12-24 14:04:15.163   337   337 I AndroidRuntime: Using default boot image
+12-24 14:04:15.163   337   337 I AndroidRuntime: Leaving lock profiling enabled
+12-24 14:04:30.000   943   943 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-24 14:04:48.837  3424  3424 I HeyAssistant: today has 0 entries of 0
+12-24 14:04:51.298  3424  3424 I HeyAssistant: today has 0 entries of 0
+12-24 14:04:56.786  3424  3424 I HeyAssistant: log "four rotis and dal" -> Food(text=four rotis and dal, items=[(roti, 4.0), (dal, 1.0)], macros=Macros(p=21.0, c=92.0, f=16.0, kcal=590.0))
+12-24 14:04:56.824  3424  3424 I HeyAssistant: today has 1 entries of 1
+12-24 14:04:56.874  3424  3424 I HeyAssistant: today has 1 entries of 1
+12-24 14:04:59.030  3424  3424 I HeyAssistant: log "bench 80 for 8" -> Lift(text=bench 80 for 8, exercise=Bench, weightKg=80.0, reps=8, sets=1, seconds=0)
+12-24 14:04:59.062  3424  3424 I HeyAssistant: today has 2 entries of 2
+12-24 14:04:59.090  3424  3424 I HeyAssistant: today has 2 entries of 2
+12-24 14:05:01.175  3424  3424 I HeyAssistant: log "two eggs and a glass of milk" -> Food(text=two eggs and a glass of milk, items=[(egg, 2.0), (milk, 1.0)], macros=Macros(p=20.0, c=13.2, f=18.0, kcal=294.0))
+12-24 14:05:01.177  3424  3424 I HeyAssistant: today has 3 entries of 3
+12-24 14:05:01.208  3424  3424 I HeyAssistant: today has 3 entries of 3
+12-24 14:05:10.618  4751  4751 I HeyAssistant: today has 3 entries of 3
+12-24 14:05:12.057  4751  4812 I VoskAPI : ReadDataFiles():model.cc:213) Decoding params beam=10 max-active=3000 lattice-beam=2
+12-24 14:05:12.057  4751  4812 I VoskAPI : ReadDataFiles():model.cc:216) Silence phones 1:2:3:4:5:6:7:8:9:10
+12-24 14:05:12.107  4751  4812 I VoskAPI : RemoveOrphanNodes():nnet-nnet.cc:948) Removed 0 orphan nodes.
+12-24 14:05:12.107  4751  4812 I VoskAPI : RemoveOrphanComponents():nnet-nnet.cc:847) Removing 0 orphan components.
+12-24 14:05:12.208  4751  4812 I VoskAPI : ReadDataFiles():model.cc:249) Loading i-vector extractor from /storage/emulated/0/Android/data/com.sangamind.heyassistant/files/model/model-en-us/ivector/final.ie
+12-24 14:05:12.222  4751  4812 I VoskAPI : ComputeDerivedVars():ivector-extractor.cc:183) Computing derived variables for iVector extractor
+12-24 14:05:12.732  4751  4812 I VoskAPI : ComputeDerivedVars():ivector-extractor.cc:204) Done.
+12-24 14:05:12.732  4751  4812 I VoskAPI : ReadDataFiles():model.cc:285) Loading HCL and G from /storage/emulated/0/Android/data/com.sangamind.heyassistant/files/model/model-en-us/graph/HCLr.fst /storage/emulated/0/Android/data/com.sangamind.heyassistant/files/model/model-en-us/graph/Gr.fst
+12-24 14:05:12.794  4751  4812 I VoskAPI : ReadDataFiles():model.cc:300) Loading words from /storage/emulated/0/Android/data/com.sangamind.heyassistant/files/model/model-en-us/graph/words.txt
+12-24 14:05:12.890  4751  4812 I VoskAPI : ReadDataFiles():model.cc:311) Loading winfo /storage/emulated/0/Android/data/com.sangamind.heyassistant/files/model/model-en-us/graph/phones/word_boundary.int
+12-24 14:05:12.893  4751  4751 I VoskAPI : UpdateGrammarFst():recognizer.cc:287) ["hey claude", "okay claude", "hey cloud", "okay cloud", "hey clod", "okay clod", "hey gemini", "okay gemini", "hey jarvis", "okay jarvis", "hey jarvis log", "okay jarvis log", "okay", "hey", "hi", "oh", "close", "clothes", "clear", "code", "called", "glad", "jim", "jimmy", "many", "jenny", "service", "nervous", "harvest", "hello", "yeah", "the", "and", "a", "is", "it", "you", "i", "that", "[unk]"]
+12-24 14:05:12.893  4751  4751 I VoskAPI : Estimate():language_model.cc:142) Estimating language model with ngram-order=2, discount=0.5
+12-24 14:05:12.893  4751  4751 I VoskAPI : OutputToFst():language_model.cc:209) Created language model with 35 states and 79 arcs.
+12-24 14:05:22.843  4751  4751 I HeyAssistant: today has 3 entries of 3
+12-24 14:05:27.961  5812  5812 I HeyAssistant: today has 3 entries of 3
+12-24 14:05:37.723  6231  6231 I HeyAssistant: today has 3 entries of 3
