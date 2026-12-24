@@ -222,6 +222,22 @@ class MainActivity : Activity() {
         tries.addView(outlineButton("Gemini Live") { test(Assistant.GEMINI) }, LinearLayout.LayoutParams(0, dp(50), 1f))
         body.addView(tries, full().apply { topMargin = dp(12) })
 
+        // Sangamind skills review.
+        body.addView(rule(), full().apply { topMargin = dp(24) })
+        val skillsScore = runCatching {
+            org.json.JSONObject(assets.open("skills-review.json").bufferedReader().use { it.readText() })
+                .getJSONObject("overall").getInt("score")
+        }.getOrNull()
+        val skillsRow = LinearLayout(this).apply {
+            gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(60); isClickable = true
+            contentDescription = "Open the Sangamind skills review"
+            setOnClickListener { startActivity(Intent(this@MainActivity, SkillsActivity::class.java)) }
+        }
+        skillsRow.addView(label("Sangamind skills review", 17f, text, face = medium), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (skillsScore != null) skillsRow.addView(label("$skillsScore / 100", 15f, muted))
+        skillsRow.addView(label("\u203A", 24f, muted).apply { setPadding(dp(12), 0, 0, dp(3)) })
+        body.addView(skillsRow, full().apply { topMargin = dp(6) })
+
         // Footer.
         val foot = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         versionView = label("Version ${Updater.installedName(this)}", 14f, muted)

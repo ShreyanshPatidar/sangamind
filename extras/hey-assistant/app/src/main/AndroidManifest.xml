@@ -30,6 +30,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".SkillsActivity" android:exported="false" />
+
         <activity
             android:name=".UnlockActivity"
             android:exported="false"

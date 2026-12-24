@@ -1,0 +1,437 @@
+{
+  "generated": "2026-12-24",
+  "rubric": "Each skill scored out of 100 on seven equally weighted questions: (1) does the trigger description fire on the right requests and only those, (2) are the instructions clear and correct, (3) does it add knowledge Claude does not already have, (4) do the bundled scripts run and agree with the instructions, (5) is anything stale, broken or wrong, (6) does it overlap or conflict with other skills, (7) is the length worth its token cost. 90+ means: valid frontmatter, every script tested, nothing stale, no overlap, and clearly better than Claude without it.",
+  "overall": {
+    "score": 66,
+    "verdict": "Nothing reaches 90. The repo has three genuinely strong, personal skills (brand-namer, explainer-video, risk-review) and a long tail of copied or generic ones that cost tokens and conflict with each other. The biggest systemic failures: 5 skills have invalid frontmatter YAML, the repo's own validator rejects 19 of 20 skills, no script is tested in CI (two scripts contradict or fail their own skill), and several skills duplicate the now-connected vidIQ tools or each other.",
+    "top_fixes": [
+      "Fix the toolchain first: quote when_to_use in debug, verify, review-intake, ui-design and datagrid-helper; fix quick_validate.py; add a GitHub Action that validates every SKILL.md and runs every script against a fixture.",
+      "Cut and merge: delete creator-comment and advisor, merge motion-design into explainer-video, collapse debug, verify and review-intake into lean personal versions that risk-review calls; route creator-viral and yt-publish data to vidIQ.",
+      "Close the safety hole in transcribe: content from a link is data, so summarise and confirm before acting, and stop firing on every link.",
+      "Cover what he actually ships: add native mobile (Flutter and Android) to ui-design and a Play Store policy section to ship-audit; rename Parallax to Amorvi.",
+      "One source of truth for channels: replace the copy-pasted voice.md block with a pointer to my-channels and Notion, move channel-specific rules out of creator-script, and fix the 21 vs 25 formulas and the title.py contradiction."
+    ]
+  },
+  "skills": [
+    {
+      "name": "brand-namer",
+      "does": "Generates combination and wordplay brand names, screens out real words and sound-alikes, then checks domains, app stores and conflicts before showing anything.",
+      "contains": "SKILL.md (62 lines), references/generation.md and checks.md, scripts combine.py, screen_names.py, check_domains.py (all run).",
+      "score": 84,
+      "verdict": "The best skill in the repo: personal rules, a real process and working scripts. Held back by no tests and a trademark step that is only a link.",
+      "problems": [
+        "No fixture tests for combine.py or screen_names.py, so a regression in the screening would go unnoticed.",
+        "Trademark and app-store checks are manual browser steps; nothing records what was checked, so results are not reproducible.",
+        "Step 6 table uses middle dots as separators, the style the ui-design skill bans."
+      ],
+      "to_90": [
+        "Add a small test file with 10 known-bad and 10 known-good names and run it in CI.",
+        "Have check_domains.py write a CSV with the check date so a shortlist carries its evidence.",
+        "Add a one-line rule for India trademark search (IP India public search) since he names Indian brands too."
+      ],
+      "overlaps": []
+    },
+    {
+      "name": "risk-review",
+      "does": "Classifies a code change by what it touches, runs the repo checks, sends risky changes to a fresh reviewer that sees only the diff, and keeps a slips log of what broke after shipping.",
+      "contains": "SKILL.md (109 lines), references/risk-list.md.",
+      "score": 82,
+      "verdict": "Original, sharp thinking (risk by content not size, slips log, three-round cap). It depends on habits no one enforces.",
+      "problems": [
+        "No .claude/risk.md exists in his repos according to this repo, so every run falls back to the default list.",
+        "Slips log format uses middle dots; easy to break with free text.",
+        "Overlaps verify (checks) and review-intake (sorting findings); the three are loaded together for one commit."
+      ],
+      "to_90": [
+        "Write risk.md for Oric and Amorvi now so the skill has real lists.",
+        "Make it the single pre-commit skill and have it call verify and review-intake steps inline rather than three loads.",
+        "Add a tiny script that appends a slip line in the right format."
+      ],
+      "overlaps": [
+        "verify",
+        "review-intake"
+      ]
+    },
+    {
+      "name": "explainer-video",
+      "does": "A local Remotion + Kokoro + Whisper pipeline that turns a script into a finished narrated explainer MP4 with maps, photos, captions and sound.",
+      "contains": "SKILL.md (206 lines), 16 Python tools, a full Remotion studio (TypeScript scenes), fonts with OFL licences, setup.py. About 1.7 MB.",
+      "score": 80,
+      "verdict": "Real, specific engineering with his own visual rules baked in; this is the kind of skill that earns its place. Untested in CI and tied to one Windows path.",
+      "problems": [
+        "No automated test renders even a 3-second sample, so a broken scene ships silently.",
+        "SKILL.md line 16 hardcodes D:\\Coding\\Apps\\AI\\Channels; the skill says nothing hardcoded elsewhere.",
+        "206 lines of SKILL.md mixes how-to with channel-specific visual feedback from one video (line 141 onward); that belongs in the channel brand doc.",
+        "Overlaps with motion-design (both Remotion video makers with different folders and rules)."
+      ],
+      "to_90": [
+        "Add a CI job: setup, render a 3-second fixture script, run checks.py, fail on error.",
+        "Move the 17 Oct visual feedback into the channel's brand file and keep only general rules here.",
+        "Absorb motion-design as an optional 'brand sting' mode and delete the separate skill.",
+        "Replace the D: path with the workspace setting only."
+      ],
+      "overlaps": [
+        "motion-design (merge)",
+        "anthropic video-making skill"
+      ]
+    },
+    {
+      "name": "creator-cut",
+      "does": "Finds dead air, filler and retakes in a transcript and prints an edit list; also picks Shorts worth cutting from a long video.",
+      "contains": "SKILL.md (65 lines), deadair.py (runs; tested on a sample).",
+      "score": 76,
+      "verdict": "Small, honest, and the script works. The Shorts half is pure instruction with no tool behind it.",
+      "problems": [
+        "Shorts picking (20 to 55 second spans) is done by eye; no script ranks candidates, so it is not repeatable.",
+        "No test fixture for deadair.py.",
+        "Uses em dashes throughout while sibling skills ban them."
+      ],
+      "to_90": [
+        "Add a shorts.py that proposes spans from cue boundaries and sentence ends.",
+        "Add a fixture transcript and expected output to CI."
+      ],
+      "overlaps": [
+        "vidIQ generate_clips tool"
+      ]
+    },
+    {
+      "name": "verify",
+      "does": "Forces evidence before saying anything is done: run the command, check the live site, watch the first hour after deploy, and screenshot visual work.",
+      "contains": "SKILL.md (205 lines), scripts/visual_check.mjs.",
+      "score": 74,
+      "verdict": "The personal additions (production hour, diff-scope, visual check) are good; the rest is generic superpowers text Claude already follows. The bundled script fails out of the box.",
+      "problems": [
+        "Frontmatter is invalid YAML: when_to_use on line 4 has an unquoted colon (\"is it done\", ...: ), strict parsers reject it.",
+        "scripts/visual_check.mjs uses an ESM import of playwright, which ignores global installs; run from the skill folder it fails with ERR_MODULE_NOT_FOUND unless playwright is installed next to it (tested).",
+        "About half the file is superpowers boilerplate (rationalization tables, 'red flags') that costs tokens every load.",
+        "Mobile apps are not covered; 'verify the real surface' assumes a website (today's Sangavox wake-word miss was exactly an untested real-device surface)."
+      ],
+      "to_90": [
+        "Quote the when_to_use value.",
+        "Make visual_check.mjs fall back to createRequire or document npx -p playwright.",
+        "Cut the generic tables to five lines and keep his own rules.",
+        "Add a 'real device, real voice' row: a feature is not done until tried on the target phone with a real user."
+      ],
+      "overlaps": [
+        "risk-review",
+        "debug"
+      ]
+    },
+    {
+      "name": "ui-design",
+      "does": "A design workflow for web UI: placement questions, a design direction pass, an anti-template ban list, a redesign audit and a 74-system design token library.",
+      "contains": "SKILL.md (95 lines), 5 references (taste.md alone is 1,202 lines), ds.py/normalize.py/sync.py, a 76-file library of brand design systems. About 2.5 MB.",
+      "score": 74,
+      "verdict": "placement.md is genuinely his and excellent; the rest is a large borrowed web/landing-page kit that does not fit most of what he builds (Flutter, Android, dashboards).",
+      "problems": [
+        "Frontmatter is invalid YAML (when_to_use line 4, unquoted colon).",
+        "Description says web UI only; Amorvi is Flutter and Sangavox is native Android, and the skill has nothing for either.",
+        "taste.md is 1,202 lines aimed at marketing sites; the skill itself tells you to use only sections 6, 8 and 9 for apps, so most of it is dead weight.",
+        "Says 74 systems; the library holds 75 plus a catalog.",
+        "Audit step fetches Vercel guidelines live each run, so it silently fails offline.",
+        "The design library is built from famous brands (Airbnb, Apple, BMW), which pushes toward imitation rather than his own look."
+      ],
+      "to_90": [
+        "Quote the frontmatter.",
+        "Add a native mobile reference (Flutter and Android: touch targets, Material 3 tokens, edge-to-edge insets, haptics, dark mode).",
+        "Cut taste.md to the ban list and dark-mode sections, about 150 lines.",
+        "Vendor a dated copy of the Vercel guidelines as fallback.",
+        "Fix the system count."
+      ],
+      "overlaps": [
+        "ship-audit accessibility.md (duplicate WCAG content)"
+      ]
+    },
+    {
+      "name": "creator-script",
+      "does": "Turns an idea into a YouTube script: hooks scored against a formula bank, a story spine, voice-ready lines with pause marks, and a rules checker.",
+      "contains": "SKILL.md (188 lines), hookscore.py, script_check.py, hooks.json (25 formulas), profiles.json. All run.",
+      "score": 72,
+      "verdict": "Deep and clearly learned from real feedback, but bloated, partly contradictory and the scorer is not trustworthy.",
+      "problems": [
+        "Description promises 21 formulas; the body and hooks.json have 25 (line 32).",
+        "hookscore.py rated 'Nobody owns the moon. Yet.' WEAK 30, the same hook creator-package line 41 holds up as one that works: the scorer and the skill disagree.",
+        "188 lines of rules, many from one channel's feedback on specific dates, are loaded for every script on every channel.",
+        "script_check.py prints doubled question marks in its quotes (cosmetic bug).",
+        "The voice.md block is copy-pasted in three skills and points to ~/.claude/youtube/voice.md while his channels actually live in Notion (my-channels skill)."
+      ],
+      "to_90": [
+        "Move channel-specific rules into each channel's brand doc; keep the universal shape here, under 90 lines.",
+        "Calibrate hookscore on 30 real hooks with known performance; drop the numeric verdict if it cannot be calibrated.",
+        "Fix the formula count and point voice lookup at my-channels."
+      ],
+      "overlaps": [
+        "creator-package",
+        "creator-viral",
+        "yt-strategy",
+        "vidIQ packaging skills"
+      ]
+    },
+    {
+      "name": "yt-strategy",
+      "does": "A knowledge base on YouTube rules, niches, AI hosts, money and planning, plus a retention CSV reader.",
+      "contains": "SKILL.md (125 lines), 10 references (about 820 lines), retention.py.",
+      "score": 70,
+      "verdict": "Useful notes, but it is a dated library of second-hand claims that will rot, with two orphan files.",
+      "problems": [
+        "references/setup.md and references/prompts.md are not linked from SKILL.md, so they are never read.",
+        "policy-2026.md is sourced from a third-party guide 'current to 8 Oct 2026'; money and monetisation rules change monthly and nothing forces a re-check.",
+        "retention.py needs at least 8 data points and errors on a short export; no sample file shows the expected format.",
+        "Overlaps vidIQ strategy tools now connected to his account."
+      ],
+      "to_90": [
+        "Link or delete the two orphan references.",
+        "Add 'checked on' dates per rule and a rule to verify against YouTube Help before any money decision.",
+        "Ship a sample retention CSV and test.",
+        "Decide which questions go to vidIQ (live data) and which stay here (his own learnings)."
+      ],
+      "overlaps": [
+        "yt-publish",
+        "creator-viral",
+        "vidIQ skills"
+      ]
+    },
+    {
+      "name": "yt-publish",
+      "does": "Writes description, tags and chapters for a video, and audits a channel down to one fix.",
+      "contains": "SKILL.md (99 lines), chapters.py.",
+      "score": 68,
+      "verdict": "Competent but mostly advice Claude already gives; the one tool is thin.",
+      "problems": [
+        "chapters.py needs a full transcript; it cannot validate a chapter list the user already wrote (the common case).",
+        "The channel audit has no data source; it reads whatever is pasted, while vidIQ channel audit is connected.",
+        "No test fixture."
+      ],
+      "to_90": [
+        "Add chapter-list validation (first at 0:00, 10 s minimum, 3+ chapters).",
+        "Route the audit to vidIQ data when connected and keep this as the judgement layer."
+      ],
+      "overlaps": [
+        "vidIQ youtube_channel_audit and video_metadata",
+        "yt-strategy"
+      ]
+    },
+    {
+      "name": "creator-package",
+      "does": "Writes the title and thumbnail as one pairing and lints titles for truncation, shouting and repetition.",
+      "contains": "SKILL.md (91 lines), title.py, thumbcheck.py, thumbnails.md. Scripts run.",
+      "score": 68,
+      "verdict": "Good thinking about the series system, undermined by a linter that fails the skill's own recommended example.",
+      "problems": [
+        "title.py flags 'Why Concert Tickets Cost So Much… SOMEONE GETS PAID 3 TIMES' as shouting, yet SKILL.md recommends exactly that pattern (closing caps phrase up to four words).",
+        "Line 28 says 'A script in the wrong voice', copy-pasted from creator-script; this skill writes titles.",
+        "The Bradikinin study numbers are a one-day snapshot presented as a rule."
+      ],
+      "to_90": [
+        "Make title.py allow one closing caps phrase of up to four words, and add that title as a test.",
+        "Fix the copy-pasted voice block.",
+        "Date-stamp the example study."
+      ],
+      "overlaps": [
+        "vidIQ packaging-studio and title scoring",
+        "creator-script"
+      ]
+    },
+    {
+      "name": "datagrid-helper",
+      "does": "A cheat sheet of Indas DataGrid props and the common row-id and memo mistakes.",
+      "contains": "SKILL.md (142 lines), no scripts.",
+      "score": 64,
+      "verdict": "Useful reminders, but invalid frontmatter and nothing here is checked against the real component, so props may already be wrong.",
+      "problems": [
+        "Frontmatter is invalid YAML (when_to_use line 4, unquoted colon in 'indas-ui): row').",
+        "Props listed (enableBacchaSearch, compactHeader, enableViewToggle) are not verified against indas-ui; no version is named.",
+        "Rule 2 says headers must use t(), which is Estimo's rule; Oric has its own translation layer, so the default misleads in Oric."
+      ],
+      "to_90": [
+        "Quote the frontmatter.",
+        "Generate the prop table from the indas-ui type definitions with a script and stamp the version.",
+        "Put Oric's adapter rules first since Oric is the active project."
+      ],
+      "overlaps": []
+    },
+    {
+      "name": "review-intake",
+      "does": "Rules for receiving review feedback: verify before implementing, push back with reasons, no performative agreement.",
+      "contains": "SKILL.md (230 lines).",
+      "score": 62,
+      "verdict": "A near-verbatim superpowers copy; good behaviour, but Claude mostly does this already and the text still talks about 'your human partner'.",
+      "problems": [
+        "Frontmatter is invalid YAML (when_to_use line 4).",
+        "Lines 53, 62, 83 keep the original 'your human partner' wording, a sign it was pasted not adapted.",
+        "230 lines for a behaviour that fits in 25."
+      ],
+      "to_90": [
+        "Cut to the response pattern and his own rules (about 25 lines) and fold it into risk-review step 4."
+      ],
+      "overlaps": [
+        "risk-review",
+        "advisor"
+      ]
+    },
+    {
+      "name": "debug",
+      "does": "Root-cause-first debugging process with tracing and defense-in-depth notes.",
+      "contains": "SKILL.md (286 lines), 3 reference notes, a TypeScript example, find-polluter.sh.",
+      "score": 62,
+      "verdict": "Solid generic method, but it is superpowers text that costs 286 lines per load and carries examples from someone else's macOS setup.",
+      "problems": [
+        "Frontmatter is invalid YAML (when_to_use line 4).",
+        "Lines 98 to 104 use macOS keychain and codesign as the example; he works on Windows, Supabase and Android.",
+        "find-polluter.sh is bash on a Windows-first setup.",
+        "Nothing personal: no list of his recurring failure classes (Supabase RLS, Vercel env on next deploy, Flutter build, Android permissions)."
+      ],
+      "to_90": [
+        "Quote the frontmatter.",
+        "Cut to about 60 lines of method plus a 'known traps in my stack' list built from the slips logs.",
+        "Swap the examples for his stack."
+      ],
+      "overlaps": [
+        "verify",
+        "risk-review"
+      ]
+    },
+    {
+      "name": "ship-audit",
+      "does": "A pre-launch audit across security, legal and privacy, accessibility and store listing.",
+      "contains": "SKILL.md (53 lines), references security-shipping.md, legal.md, accessibility.md (566 lines), marketing-store.md.",
+      "score": 62,
+      "verdict": "Right idea, but written for websites; his two shipping products are a Flutter app and an Android app, and the store section is three lines of basics.",
+      "problems": [
+        "No mobile checks at all: Play policy declarations (accessibility, foreground service, permissions), Data safety form, target SDK, Play Billing for subscriptions, restricted-settings behaviour on sideloads.",
+        "Still says Parallax (lines 4 and 24); the app is Amorvi.",
+        "accessibility.md is 566 lines of web/Next.js code and duplicates WCAG material that ui-design also carries.",
+        "Legal section names Indian laws but has no checklist of what DPDP actually requires (notice, consent manager, grievance timeline)."
+      ],
+      "to_90": [
+        "Add a mobile-and-Play reference, checked against current Play policy pages with dates.",
+        "Rename Parallax to Amorvi.",
+        "Turn the DPDP mention into concrete checks.",
+        "Move web accessibility code examples out, keep a 60-line checklist."
+      ],
+      "overlaps": [
+        "ui-design (accessibility)",
+        "verify"
+      ]
+    },
+    {
+      "name": "advisor",
+      "does": "Switches Claude into blunt-advisor mode: challenge first, tag every claim Certain, Likely or Guessing, never fold.",
+      "contains": "SKILL.md (30 lines).",
+      "score": 60,
+      "verdict": "Mostly duplicates his saved preferences, and the tag-every-claim rule makes answers noisy and slow to read.",
+      "problems": [
+        "His memory preferences already require direct, honest, critical feedback, so loading this adds little.",
+        "Rule 2 tags every claim, which clutters short answers and voice replies.",
+        "'Never start with agreement' forces a contrarian opener even when he is right, which is its own kind of dishonesty."
+      ],
+      "to_90": [
+        "Delete it and keep one line in preferences, or narrow it to explicit 'advisor mode' only with tags on key claims, not all."
+      ],
+      "overlaps": [
+        "his saved preferences",
+        "review-intake"
+      ]
+    },
+    {
+      "name": "creator-viral",
+      "does": "Ranks videos in a niche by how far each beat its own channel's median and names the title formula.",
+      "contains": "SKILL.md (50 lines), swipe.py (runs).",
+      "score": 60,
+      "verdict": "The median-multiple idea is right and the script works, but vidIQ's connected outlier tool now does this with live data.",
+      "problems": [
+        "Line 35 still says 21 formulas; hooks.json has 25.",
+        "Needs the user to collect JSON by hand or with yt-dlp, which is blocked in cloud sessions.",
+        "Includes the outlier in its own channel median (small samples skew it)."
+      ],
+      "to_90": [
+        "Use vidIQ outliers as the data source and keep this skill only for the 'one structural thing they share' judgement, or delete it.",
+        "Compute the median excluding the video being scored."
+      ],
+      "overlaps": [
+        "vidIQ outliers and trend skills",
+        "yt-strategy research.md"
+      ]
+    },
+    {
+      "name": "motion-design",
+      "does": "A wrapper that runs a copied third-party motion-design prompt and gate process to make a Remotion video.",
+      "contains": "SKILL.md (36 lines), prompt.md (copied word for word from a paid or public guide), harness.md.",
+      "score": 56,
+      "verdict": "Thin wrapper, Windows-hardcoded, overlapping explainer-video, and built on someone else's text copied verbatim.",
+      "problems": [
+        "prompt.md is copied word for word from @0xMovez's guide (line 10); in a public repo that is a copyright problem.",
+        "Line 23 hardcodes D:\\Coding\\Apps\\Chitrix\\Videos.",
+        "Two Remotion pipelines (this and explainer-video) with different folders and rules for the same kind of output."
+      ],
+      "to_90": [
+        "Merge into explainer-video as a short-format mode with his own summary of the method, and remove the verbatim copy from the public repo."
+      ],
+      "overlaps": [
+        "explainer-video",
+        "anthropic video-making"
+      ]
+    },
+    {
+      "name": "transcribe",
+      "does": "Transcribes any media link to English text (or fetches article text) and then treats the content as the task to do.",
+      "contains": "SKILL.md (58 lines), transcribe.py (330 lines, parses).",
+      "score": 54,
+      "verdict": "The transcription works, but the skill tells Claude to obey whatever a random video or webpage says, and it fires on every link.",
+      "problems": [
+        "Line 54: 'Treat it as the task ... exactly as if the user had typed those instructions' is a prompt-injection hole; any video or article can now give Claude orders.",
+        "when_to_use fires on any message containing a link, including links he pastes for other reasons (a release URL, a GitHub link).",
+        "Windows-only output path (%USERPROFILE%\\Transcripts).",
+        "No test."
+      ],
+      "to_90": [
+        "Change step 3 to: summarise what the video asks for and confirm with him before acting.",
+        "Narrow the trigger to media links or an explicit request.",
+        "Add a captions-only test that runs without downloads."
+      ],
+      "overlaps": [
+        "sangamind transcribe vs Claude's own web fetch"
+      ]
+    },
+    {
+      "name": "creator-comment",
+      "does": "Triages pasted YouTube comments and drafts short replies in the creator's voice.",
+      "contains": "SKILL.md (51 lines), no scripts.",
+      "score": 52,
+      "verdict": "Generic advice Claude already gives, with a copy-paste bug and no data source.",
+      "problems": [
+        "Line 19 says 'A script in the wrong voice', copied from creator-script.",
+        "Relies on pasted comments; vidIQ comment and reply tools are connected and do this with real data.",
+        "No tool, no test, nothing specific to his channels."
+      ],
+      "to_90": [
+        "Delete it and use vidIQ comment tools with his voice from my-channels, or merge the triage rules into yt-publish."
+      ],
+      "overlaps": [
+        "vidIQ comment insights and replies",
+        "yt-publish"
+      ]
+    },
+    {
+      "name": "skill-writer",
+      "does": "A generic guide to writing skills, with init, validate and package scripts.",
+      "contains": "SKILL.md (193 lines), init_skill.py, quick_validate.py, package_skill.py.",
+      "score": 50,
+      "verdict": "A rebadged copy of the standard skill-creator, and its validator is wrong for his own repo: it fails 19 of his 20 skills.",
+      "problems": [
+        "Heading on line 6 still says 'Skill Creator'.",
+        "quick_validate.py rejects when_to_use (a key Claude Code supports) and flags folded '>-' descriptions as containing '<' or '>' (false positive), so 19 of 20 Sangamind skills fail it; nobody trusts or runs it.",
+        "It also misses the real problem: 5 skills have invalid YAML that the validator never reaches.",
+        "Nothing about his own conventions (when_to_use, house writing style, the claude.ai upload limits)."
+      ],
+      "to_90": [
+        "Fix the validator: allow when_to_use, parse YAML properly, fail on invalid YAML.",
+        "Run it in CI on every skill.",
+        "Replace the generic text with his house rules in under 60 lines and point to the official skill-creator for the rest."
+      ],
+      "overlaps": [
+        "official skill-creator"
+      ]
+    }
+  ]
+}
