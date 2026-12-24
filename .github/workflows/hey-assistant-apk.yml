@@ -45,32 +45,10 @@ jobs:
           pip install --quiet vosk
           sh scripts/slim_model.sh app/src/main/assets/model-en-us
 
-      # One-time setup: if there's no signing key yet but you've added a HEY_SETUP_TOKEN secret
-      # (a fine-grained token with Secrets: read and write on this repo), make a key here and save
-      # it, with its password, as the two HEY_ASSISTANT_* secrets. The key is never printed.
-      - name: Create the permanent signing key (first run only)
-        env:
-          HAVE_KEY: ${{ secrets.HEY_ASSISTANT_KEYSTORE != '' }}
-          SETUP_TOKEN: ${{ secrets.HEY_SETUP_TOKEN }}
-        run: |
-          if [ "$HAVE_KEY" = "true" ] || [ -z "$SETUP_TOKEN" ]; then exit 0; fi
-          umask 077
-          PW=$(openssl rand -hex 24)
-          echo "::add-mask::$PW"
-          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/release.jks" -alias heyassistant \
-            -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PW" -keypass "$PW" \
-            -dname "CN=Shreyansh Patidar, O=Sangamind" >/dev/null 2>&1
-          base64 -w0 "$RUNNER_TEMP/release.jks" | GH_TOKEN="$SETUP_TOKEN" gh secret set HEY_ASSISTANT_KEYSTORE -R "$GITHUB_REPOSITORY"
-          printf %s "$PW" | GH_TOKEN="$SETUP_TOKEN" gh secret set HEY_ASSISTANT_KEY_PASSWORD -R "$GITHUB_REPOSITORY"
-          echo "HEY_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
-          echo "HEY_KEY_PASSWORD=$PW" >> "$GITHUB_ENV"
-          echo "Permanent signing key created and saved as repo secrets. You can delete HEY_SETUP_TOKEN now."
-
       - name: Load the fixed signing key, if the repo has one
         env:
           KEYSTORE_B64: ${{ secrets.HEY_ASSISTANT_KEYSTORE }}
         run: |
-          if [ -n "$HEY_KEYSTORE_FILE" ]; then echo "Signing with the key made in the step above"; exit 0; fi
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "HEY_KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
@@ -156,5 +134,6 @@ jobs:
               --notes "Say Hey Claude, Hey Gemini or Hey <your name> to open voice mode. Optional extra, not part of the plugin. Setup: extras/hey-assistant/README.md"
           printf '{"versionCode": %s, "versionName": "0.1.%s"}\n' "${{ github.run_number }}" "${{ github.run_number }}" > version.json
           # APK first, then version.json, so the app never sees a version whose APK isn't up yet.
+          gh release edit hey-assistant --title "Sangavox (Android)"
           gh release upload hey-assistant HeyAssistant.apk --clobber
           gh release upload hey-assistant version.json --clobber
