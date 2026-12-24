@@ -47,6 +47,7 @@ class ParserTest {
 
     @Test fun ignoresChatter() {
         assertNull(Parser.parse("what time is it"))
+        assertNull(Parser.parse("bench"))
         assertNull(Parser.parse(""))
     }
 }

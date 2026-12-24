@@ -96,6 +96,8 @@ object Parser {
         // "bench 80 for 8": a bare number before "for" is the weight.
         val bareWeight = weight ?: Regex("\\b(\\d+(?:\\.\\d+)?)\\s+(?:for|x)\\s+\\d+").find(t)?.groupValues?.get(1)?.toDouble()
         val r = reps ?: if (seconds == 0 && bareWeight == null) Regex("\\b(\\d+)\\b").find(t)?.groupValues?.get(1)?.toInt() else null
+        // An exercise name with no weight, reps or time isn't worth logging.
+        if ((bareWeight ?: 0.0) == 0.0 && (r ?: 0) == 0 && seconds == 0) return null
         return Entry.Lift(said.trim(), title(ex), bareWeight ?: 0.0, r ?: 0, sets, seconds)
     }
 

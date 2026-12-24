@@ -104,13 +104,13 @@ jobs:
             adb shell am start -n com.sangamind.heyassistant/.MainActivity
             sleep 8
             adb exec-out screencap -p > screen-1-off.png
-            adb shell am start -n com.sangamind.heyassistant/.MainActivity --es log_text "four rotis and dal"
+            adb shell "am start -n com.sangamind.heyassistant/.MainActivity --es log_text 'four rotis and dal'"
             sleep 2
-            adb shell am start -n com.sangamind.heyassistant/.MainActivity --es log_text "bench 80 for 8"
+            adb shell "am start -n com.sangamind.heyassistant/.MainActivity --es log_text 'bench 80 for 8'"
             sleep 2
-            adb shell am start -n com.sangamind.heyassistant/.MainActivity --es log_text "two eggs and a glass of milk"
+            adb shell "am start -n com.sangamind.heyassistant/.MainActivity --es log_text 'two eggs and a glass of milk'"
             sleep 2
-            adb shell input swipe 540 1800 540 900 500
+            adb shell input swipe 540 1800 540 1000 500
             sleep 2
             adb exec-out screencap -p > screen-1b-today.png
             adb shell input swipe 540 2000 540 300 600

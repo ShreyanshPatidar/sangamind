@@ -115,8 +115,13 @@ class MainActivity : Activity() {
         // so the clock never lands on top of settings text.
         val scrim = View(this).apply { setBackgroundColor(bg); alpha = 0f }
         var topInset = 0
+        // The strip takes the panel's colour while the panel is under the status bar, then the
+        // page colour; the clock and icons flip dark or light to stay readable on it.
         scroll.setOnScrollChangeListener { _, _, y, _, _ ->
-            scrim.alpha = if (y > hero.height - topInset) 1f else 0f
+            val overPage = y > hero.height - topInset
+            scrim.setBackgroundColor(if (overPage) bg else heroColor)
+            scrim.alpha = if (y > 0) 1f else 0f
+            statusIcons(if (overPage) !dark else heroColor == signal || heroColor == amber)
         }
         val root = FrameLayout(this)
         root.addView(scroll, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
@@ -538,9 +543,7 @@ class MainActivity : Activity() {
         heyLabel.alpha = 0.7f; heardView.alpha = 0.85f
         bars.color = on
         bars.live = mood == Mood.LISTENING
-        if (Build.VERSION.SDK_INT >= 30) window.insetsController?.setSystemBarsAppearance(
-            if (on == ink) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0,
-            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS)
+        statusIcons(on == ink)
         updatePill.background = rounded(if (on == ink) 0x33000000 else signal, dp(20))
         updatePill.setTextColor(ink)
 
@@ -596,6 +599,13 @@ class MainActivity : Activity() {
         listOf("Hey $n" to def.label, "Hey $n log" to "Today's log", "Hey Claude" to "Claude", "Hey Gemini" to "Gemini Live").forEach { (say, opens) ->
             wakeRows.addView(wakeRow(say, opens))
         }
+    }
+
+    /** Dark clock and icons on a light background, light ones on a dark background. */
+    private fun statusIcons(darkIcons: Boolean) {
+        if (Build.VERSION.SDK_INT >= 30) window.insetsController?.setSystemBarsAppearance(
+            if (darkIcons) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0,
+            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS)
     }
 
     private fun paintHero(target: Int) {
