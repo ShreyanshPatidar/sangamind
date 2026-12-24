@@ -38,6 +38,14 @@ jobs:
           mv /tmp/vosk-model-small-en-us-0.15 "$DEST"
           uuidgen > "$DEST/uuid"
 
+      - name: Fetch the display font (Bricolage Grotesque, SIL Open Font License)
+        continue-on-error: true
+        run: |
+          mkdir -p app/src/main/assets/fonts
+          curl -sSLf -o app/src/main/assets/fonts/display.ttf "https://github.com/google/fonts/raw/main/ofl/bricolagegrotesque/BricolageGrotesque%5Bopsz,wdth,wght%5D.ttf"
+          curl -sSLf -o app/src/main/assets/fonts/OFL.txt "https://github.com/google/fonts/raw/main/ofl/bricolagegrotesque/OFL.txt"
+          ls -l app/src/main/assets/fonts
+
       - name: Drop the unused general-English language model (only if the wake words still work)
         continue-on-error: true
         run: |
@@ -104,6 +112,15 @@ jobs:
             adb shell am start -n com.sangamind.heyassistant/.MainActivity --ez start true
             sleep 12
             adb exec-out screencap -p > screen-3-listening.png
+            adb shell cmd uimode night yes
+            sleep 4
+            adb shell am force-stop com.sangamind.heyassistant
+            adb shell am start -n com.sangamind.heyassistant/.MainActivity
+            sleep 6
+            adb exec-out screencap -p > screen-4-dark.png
+            adb shell input swipe 540 2000 540 300 600
+            sleep 2
+            adb exec-out screencap -p > screen-5-dark-scrolled.png
             adb logcat -d -b crash > screen-crash.txt || true
             adb logcat -d -s HeyAssistant:* AndroidRuntime:* VoskAPI:* > screen-log.txt || true
 

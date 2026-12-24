@@ -85,7 +85,7 @@ class ListenService : Service(), RecognitionListener {
     override fun onDestroy() {
         runCatching { getSystemService(AudioManager::class.java).unregisterAudioRecordingCallback(recCallback) }
         runCatching { unregisterReceiver(screenReceiver) }
-        Hub.report(state = "Off")
+        if (!Hub.state.startsWith("Couldn't")) Hub.report(state = "Off")
         stopUnlockWait()
         speech?.let { it.stop(); it.shutdown() }
         speech = null
@@ -157,14 +157,23 @@ class ListenService : Service(), RecognitionListener {
     }
 
     // Decide only on a finished utterance; partial results fire on half-heard speech.
-    override fun onPartialResult(hypothesis: String) {}
+    override fun onPartialResult(hypothesis: String) {
+        // Shown live on the app screen so you can see it hearing you; never used to trigger.
+        Regex("\"partial\"\\s*:\\s*\"([^\"]+)\"").find(hypothesis)?.groupValues?.get(1)
+            ?.takeIf { it != "[unk]" }?.let { Hub.report(heard = it.replace("[unk]", "…").trim()) }
+    }
     override fun onResult(hypothesis: String) {
-        Regex("\"text\"\\s*:\\s*\"([^\"]+)\"").find(hypothesis)?.groupValues?.get(1)?.let { Hub.report(heard = it) }
+        Regex("\"text\"\\s*:\\s*\"([^\"]+)\"").find(hypothesis)?.groupValues?.get(1)
+            ?.takeIf { it != "[unk]" }?.let { Hub.report(heard = it.replace("[unk]", "…").trim()) }
         val phrase = Phrases.heard(hypothesis, Hub.name(this)) ?: return
         if (firing) return
         firing = true
         val target = Phrases.route(phrase, Hub.default(this))
         Log.i(TAG, "heard \"$phrase\" -> ${target.label}")
+        runCatching {
+            getSystemService(android.os.Vibrator::class.java)
+                .vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_HEAVY_CLICK))
+        }
         pause()
         main.post { open(target) }
         // Normally listening restarts when you leave the assistant; this is a backstop.

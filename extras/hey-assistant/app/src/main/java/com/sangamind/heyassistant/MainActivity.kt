@@ -1,11 +1,13 @@
 package com.sangamind.heyassistant
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -16,230 +18,272 @@ import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.InputType
-import android.text.SpannableStringBuilder
-import android.text.Spanned
-import android.text.style.ForegroundColorSpan
+import android.util.TypedValue
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.EditText
 import android.widget.FrameLayout
-import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.ProgressBar
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 
 /**
- * The app's one screen: a header with status, the big animated listen button and what to say,
- * a setup checklist while anything is missing, then your assistant, wake words and tests.
+ * The app's one screen. The top panel is the state: its colour says whether Sangavox is
+ * listening (orange), silenced by another app (amber) or off (graphite), your assistant's name
+ * is set large, and the words it hears appear live under it. Below sit the few settings,
+ * as plain rows rather than boxed cards.
  */
 class MainActivity : Activity() {
-    private val bg = Color.parseColor("#0B0E1F")
-    private val card = Color.parseColor("#161A35")
-    private val divider = Color.parseColor("#232848")
-    private val text = Color.parseColor("#F2F3F8")
-    private val muted = Color.parseColor("#8E94BA")
-    private val accent = Color.parseColor("#FF7A2F")
-    private val ok = Color.parseColor("#3DD68C")
-    private val claudeColor = Color.parseColor("#D97757")
-    private val geminiColor = Color.parseColor("#5B8DEF")
 
-    private lateinit var statusChip: TextView
-    private lateinit var wave: WaveButton
-    private lateinit var sayLine: TextView
-    private lateinit var subLine: TextView
-    private lateinit var setupCard: LinearLayout
-    private lateinit var setupTitle: TextView
-    private lateinit var setupProgress: ProgressBar
+    // ---- palette ----
+    private val dark by lazy {
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+    }
+    private val bg get() = if (dark) 0xFF1B191F.toInt() else 0xFFF5F3F7.toInt()
+    private val text get() = if (dark) 0xFFEEEBF3.toInt() else 0xFF1E1B22.toInt()
+    private val muted get() = if (dark) 0xFF9C97A8.toInt() else 0xFF6B6675.toInt()
+    private val hairline get() = if (dark) 0xFF2F2C36.toInt() else 0xFFDDD9E2.toInt()
+    private val well get() = if (dark) 0xFF26232B.toInt() else 0xFFEAE6EE.toInt()
+
+    private val signal = 0xFFEF7A3E.toInt()   // listening
+    private val amber = 0xFFE9B545.toInt()    // silenced or paused
+    private val graphite = 0xFF2B2830.toInt() // off
+    private val alarm = 0xFFD9534F.toInt()    // failed to start
+    private val ink = 0xFF1E1714.toInt()      // text on orange or amber
+    private val paper = 0xFFF3EFF5.toInt()    // text on graphite or red
+
+    private enum class Mood { LISTENING, HELD, OFF, FAILED }
+
+    // ---- views ----
+    private lateinit var hero: LinearLayout
+    private lateinit var brand: TextView
+    private lateinit var updatePill: TextView
+    private lateinit var heyLabel: TextView
+    private lateinit var nameView: TextView
+    private lateinit var bars: WaveBars
+    private lateinit var stateView: TextView
+    private lateinit var heardView: TextView
+    private lateinit var primary: TextView
+    private lateinit var setupBlock: LinearLayout
+    private lateinit var setupCount: TextView
     private lateinit var setupRows: LinearLayout
-    private lateinit var nameValue: TextView
+    private lateinit var opensTitle: TextView
     private lateinit var segClaude: TextView
     private lateinit var segGemini: TextView
     private lateinit var screenOffSwitch: Switch
     private lateinit var wakeRows: LinearLayout
-    private lateinit var updateCard: LinearLayout
-    private lateinit var updateTitle: TextView
-    private lateinit var updateSub: TextView
-    private lateinit var versionValue: TextView
+    private lateinit var versionView: TextView
+
+    private var heroColor = graphite
+    private var heroAnim: ValueAnimator? = null
+    private var lastHeardShown = ""
     private var latest: Updater.Latest? = null
     private var checkedThisLaunch = false
+    private var pendingStart = false
+
+    private val display: Typeface by lazy {
+        runCatching {
+            Typeface.Builder(assets, "fonts/display.ttf").setFontVariationSettings("'wght' 720, 'wdth' 88, 'opsz' 72").build()
+        }.getOrNull() ?: Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    }
+    private val medium: Typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
 
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        window.statusBarColor = bg
+        window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = bg
 
-        val col = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(8), dp(20), dp(28))
-        }
+        val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        page.addView(buildHero(), full())
+        page.addView(buildBody(), full())
 
-        // Header: logo, app name, status.
-        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
-        header.addView(ImageView(this).apply {
-            setImageResource(R.mipmap.ic_launcher)
-        }, LinearLayout.LayoutParams(dp(34), dp(34)).apply { rightMargin = dp(10) })
-        header.addView(label("Sangavox", 18f, text, medium = true),
-            LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        statusChip = label("", 13f, text, medium = true).apply { setPadding(dp(12), dp(6), dp(12), dp(6)) }
-        header.addView(statusChip)
-        col.addView(header, full().apply { topMargin = dp(8) })
-
-        // Update banner, only when a newer version is out.
-        updateCard = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            background = rounded(Color.parseColor("#2A1A10"), dp(16))
-            setPadding(dp(16), dp(12), dp(12), dp(12))
-            visibility = View.GONE
-        }
-        val updWords = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        updateTitle = label("", 15f, text, medium = true)
-        updateSub = label("", 13f, muted)
-        updWords.addView(updateTitle); updWords.addView(updateSub)
-        updateCard.addView(updWords, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        updateCard.addView(pillButton("Update") { update() })
-        col.addView(updateCard, full().apply { topMargin = dp(14) })
-
-        // Hero.
-        wave = WaveButton(this).apply { setOnClickListener { if (Hub.listener != null) stopListening() else start() } }
-        col.addView(wave, LinearLayout.LayoutParams(dp(250), dp(250)).apply {
-            gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(20)
-        })
-        sayLine = label("", 30f, text, medium = true).apply { gravity = Gravity.CENTER }
-        col.addView(sayLine, full().apply { topMargin = dp(4) })
-        subLine = label("", 15f, muted).apply { gravity = Gravity.CENTER }
-        col.addView(subLine, full().apply { topMargin = dp(6); bottomMargin = dp(14) })
-
-        // Setup checklist, only while something is missing.
-        setupCard = cardView(padded = true)
-        setupTitle = label("", 16f, text, medium = true)
-        setupCard.addView(setupTitle)
-        setupProgress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
-            progressTintList = ColorStateList.valueOf(accent)
-            progressBackgroundTintList = ColorStateList.valueOf(divider)
-        }
-        setupCard.addView(setupProgress, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(6)).apply { topMargin = dp(10) })
-        setupRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        setupCard.addView(setupRows)
-        col.addView(setupCard, full().apply { topMargin = dp(10) })
-
-        // Your assistant.
-        col.addView(section("YOUR ASSISTANT"))
-        val assistantCard = cardView()
-        nameValue = label("", 16f, text, medium = true)
-        assistantCard.addView(row("Name", null, nameValue, chevron = true) { renameDialog() })
-        assistantCard.addView(line())
-        val opens = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(14), dp(16), dp(16))
-        }
-        opens.addView(label("Your name opens", 16f, text))
-        val seg = LinearLayout(this).apply { background = rounded(bg, dp(14)); setPadding(dp(4), dp(4), dp(4), dp(4)) }
-        segClaude = segment(Assistant.CLAUDE); segGemini = segment(Assistant.GEMINI)
-        seg.addView(segClaude, LinearLayout.LayoutParams(0, dp(44), 1f))
-        seg.addView(segGemini, LinearLayout.LayoutParams(0, dp(44), 1f))
-        opens.addView(seg, full().apply { topMargin = dp(10) })
-        assistantCard.addView(opens)
-        assistantCard.addView(line())
-        screenOffSwitch = Switch(this).apply {
-            isChecked = Hub.screenOff(this@MainActivity)
-            thumbTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(accent, muted))
-            trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(Color.parseColor("#66FF7A2F"), divider))
-            setOnCheckedChangeListener { _, on -> Hub.setScreenOff(this@MainActivity, on) }
-        }
-        assistantCard.addView(row("Listen with screen off", "Uses a little more battery", screenOffSwitch) { screenOffSwitch.toggle() })
-        col.addView(assistantCard, full())
-
-        // Wake words.
-        col.addView(section("WAKE WORDS"))
-        wakeRows = cardView()
-        col.addView(wakeRows, full())
-
-        // Try it.
-        col.addView(section("TRY IT"))
-        val tryCard = cardView()
-        tryCard.addView(row("Open Claude voice", "Without saying anything", appBadge(Assistant.CLAUDE, small = true), chevron = true) { test(Assistant.CLAUDE) })
-        tryCard.addView(line())
-        tryCard.addView(row("Open Gemini Live", "Without saying anything", appBadge(Assistant.GEMINI, small = true), chevron = true) { test(Assistant.GEMINI) })
-        col.addView(tryCard, full())
-
-        col.addView(section("ABOUT"))
-        val aboutCard = cardView()
-        versionValue = label("", 14f, muted)
-        aboutCard.addView(row("Version ${Updater.installedName(this)}", null, versionValue, chevron = true) { checkForUpdate(manual = true) })
-        col.addView(aboutCard, full())
-
-        col.addView(label("Works offline. Nothing you say is recorded or sent anywhere.", 13f, muted).apply {
-            gravity = Gravity.CENTER
-        }, full().apply { topMargin = dp(20) })
-
-        val scroll = ScrollView(this).apply { setBackgroundColor(bg); addView(col); isFillViewport = true }
-        // Keep content clear of the status bar and gesture bar on edge-to-edge phones.
-        scroll.setOnApplyWindowInsetsListener { v, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars())
-            v.setPadding(0, bars.top, 0, bars.bottom); insets
+        val scroll = ScrollView(this).apply { setBackgroundColor(bg); addView(page); isFillViewport = true }
+        // The panel runs under the status bar; its content and the page end stay clear of the bars.
+        scroll.setOnApplyWindowInsetsListener { _, insets ->
+            val (top, bottom) = if (Build.VERSION.SDK_INT >= 30) {
+                insets.getInsets(WindowInsets.Type.systemBars()).let { it.top to it.bottom }
+            } else {
+                @Suppress("DEPRECATION") (insets.systemWindowInsetTop to insets.systemWindowInsetBottom)
+            }
+            hero.setPadding(dp(24), top + dp(14), dp(24), dp(24))
+            page.setPadding(0, 0, 0, bottom)
+            insets
         }
         setContentView(scroll)
         if (intent.getBooleanExtra(EXTRA_START, false)) start()
     }
 
-    override fun onPause() { Hub.onChange = null; super.onPause() }
+    // ---- building ----
+
+    private fun buildHero(): View {
+        hero = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+
+        val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        brand = label("Sangavox", 17f, paper, face = display)
+        top.addView(brand, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        updatePill = label("Update ready", 14f, ink, face = medium).apply {
+            setPadding(dp(14), dp(7), dp(14), dp(7)); visibility = View.GONE
+            isClickable = true; setOnClickListener { update() }
+        }
+        top.addView(updatePill)
+        hero.addView(top, full())
+
+        heyLabel = label("Hey", 24f, paper, face = display)
+        hero.addView(heyLabel, full().apply { topMargin = dp(44) })
+        nameView = label("", 60f, paper, face = display).apply {
+            setLineSpacing(0f, 0.9f); includeFontPadding = false
+            isClickable = true; contentDescription = "Rename your assistant"
+            setOnClickListener { renameDialog() }
+            maxLines = 1; ellipsize = android.text.TextUtils.TruncateAt.END
+        }
+        hero.addView(nameView, full())
+
+        val stateRow = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        bars = WaveBars(this)
+        stateRow.addView(bars, LinearLayout.LayoutParams(dp(34), dp(24)).apply { rightMargin = dp(12) })
+        stateView = label("", 17f, paper, face = medium)
+        stateRow.addView(stateView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        hero.addView(stateRow, full().apply { topMargin = dp(28) })
+
+        heardView = label("", 18f, paper).apply { minLines = 2; maxLines = 2; setLineSpacing(dp(2).toFloat(), 1f) }
+        hero.addView(heardView, full().apply { topMargin = dp(10) })
+
+        primary = label("", 17f, ink, face = medium).apply {
+            gravity = Gravity.CENTER; isClickable = true
+            setOnClickListener {
+                it.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+                if (Hub.listener != null) stopListening() else start()
+            }
+        }
+        hero.addView(primary, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)).apply { topMargin = dp(22) })
+        return hero
+    }
+
+    private fun buildBody(): View {
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(28)) }
+
+        // Setup: only while something is still missing.
+        setupBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val setupHead = LinearLayout(this).apply { gravity = Gravity.BOTTOM }
+        setupHead.addView(label("Finish setup", 20f, text, face = display), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        setupCount = label("", 14f, muted)
+        setupHead.addView(setupCount)
+        setupBlock.addView(setupHead, full().apply { topMargin = dp(20) })
+        setupRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        setupBlock.addView(setupRows, full())
+        setupBlock.addView(rule(), full().apply { topMargin = dp(22) })
+        body.addView(setupBlock, full())
+
+        // Which app your name opens.
+        opensTitle = label("", 17f, text, face = medium)
+        body.addView(opensTitle, full().apply { topMargin = dp(22) })
+        val seg = LinearLayout(this).apply { background = rounded(well, dp(16)); setPadding(dp(4), dp(4), dp(4), dp(4)) }
+        segClaude = segment(Assistant.CLAUDE); segGemini = segment(Assistant.GEMINI)
+        seg.addView(segClaude, LinearLayout.LayoutParams(0, dp(48), 1f))
+        seg.addView(segGemini, LinearLayout.LayoutParams(0, dp(48), 1f))
+        body.addView(seg, full().apply { topMargin = dp(12) })
+
+        screenOffSwitch = Switch(this).apply {
+            text = "Keep listening with the screen off"; textSize = 16f; setTextColor(this@MainActivity.text)
+            isChecked = Hub.screenOff(this@MainActivity)
+            thumbTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(signal, muted))
+            trackTintList = ColorStateList(arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()), intArrayOf(0x66EF7A3E, hairline))
+            setOnCheckedChangeListener { _, on -> Hub.setScreenOff(this@MainActivity, on) }
+            minHeight = dp(56)
+        }
+        body.addView(screenOffSwitch, full().apply { topMargin = dp(14) })
+        body.addView(rule(), full().apply { topMargin = dp(10) })
+
+        // What to say.
+        body.addView(label("What to say", 17f, text, face = medium), full().apply { topMargin = dp(22) })
+        wakeRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(wakeRows, full().apply { topMargin = dp(4) })
+        body.addView(label("\u201COkay\u201D works in place of \u201CHey\u201D.", 14f, muted), full().apply { topMargin = dp(10) })
+        body.addView(rule(), full().apply { topMargin = dp(22) })
+
+        // Try it without the wake word.
+        body.addView(label("Open voice now", 17f, text, face = medium), full().apply { topMargin = dp(22) })
+        val tries = LinearLayout(this)
+        tries.addView(outlineButton("Claude voice") { test(Assistant.CLAUDE) }, LinearLayout.LayoutParams(0, dp(50), 1f).apply { rightMargin = dp(10) })
+        tries.addView(outlineButton("Gemini Live") { test(Assistant.GEMINI) }, LinearLayout.LayoutParams(0, dp(50), 1f))
+        body.addView(tries, full().apply { topMargin = dp(12) })
+
+        // Footer.
+        val foot = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        versionView = label("Version ${Updater.installedName(this)}", 14f, muted)
+        foot.addView(versionView, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        foot.addView(label("Check for updates", 14f, text, face = medium).apply {
+            setPadding(dp(12), dp(12), 0, dp(12)); isClickable = true
+            setOnClickListener { checkForUpdate(manual = true) }
+        })
+        body.addView(foot, full().apply { topMargin = dp(30) })
+        body.addView(label("Listening happens on your phone. Nothing you say is recorded or sent anywhere.", 13f, muted), full().apply { topMargin = dp(2) })
+        return body
+    }
+
+    // ---- lifecycle ----
 
     override fun onResume() {
-        super.onResume(); Hub.onChange = { refresh() }; refresh()
+        super.onResume()
+        Hub.onChange = { refresh() }
+        refresh()
         if (!checkedThisLaunch) { checkedThisLaunch = true; checkForUpdate(manual = false) }
     }
+
+    override fun onPause() { Hub.onChange = null; super.onPause() }
+
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
         refresh()
         if (micAllowed() && pendingStart) { pendingStart = false; start() }
+        else if (!micAllowed()) Toast.makeText(this, "Sangavox needs the microphone to hear its name", Toast.LENGTH_LONG).show()
     }
 
     // ---- actions ----
 
-    private var pendingStart = false
-
     private fun start() {
         if (!micAllowed()) { pendingStart = true; askMic(); return }
         Hub.setEnabled(this, true)
+        Hub.report(state = "Starting…")
         startForegroundService(Intent(this, ListenService::class.java))
-        wave.postDelayed({ refresh() }, 400)
     }
 
     private fun stopListening() {
         Hub.setEnabled(this, false)
         stopService(Intent(this, ListenService::class.java))
-        wave.postDelayed({ refresh() }, 300)
+        hero.postDelayed({ refresh() }, 250)
     }
 
     private fun test(a: Assistant) {
         if (Hub.listener == null && micAllowed()) startForegroundService(Intent(this, ListenService::class.java))
-        wave.postDelayed({ Hub.listener?.let { it.pause(); it.open(a) } ?: Hub.open(this, a) }, 500)
+        hero.postDelayed({ Hub.listener?.let { it.pause(); it.open(a) } ?: Hub.open(this, a) }, 500)
     }
 
     private fun checkForUpdate(manual: Boolean) {
-        versionValue.text = "Checking…"
+        if (manual) versionView.text = "Checking…"
         Updater.check { l ->
             latest = l
             val newer = l != null && l.code > Updater.installedCode(this)
-            versionValue.text = when { l == null -> "Can't check now"; newer -> "Update ready"; else -> "Up to date" }
-            if (newer) {
-                updateTitle.text = "Update available"
-                updateSub.text = "Version ${l!!.name} · you have ${Updater.installedName(this)}"
-                updateCard.visibility = View.VISIBLE
-            } else {
-                updateCard.visibility = View.GONE
-                if (manual && l != null) Toast.makeText(this, "You have the latest version", Toast.LENGTH_SHORT).show()
-            }
+            versionView.text = "Version ${Updater.installedName(this)}"
+            updatePill.visibility = if (newer) View.VISIBLE else View.GONE
+            if (manual) Toast.makeText(this, when {
+                l == null -> "Couldn't reach GitHub. Check your connection."
+                newer -> "Version ${l.name} is ready. Tap Update ready at the top."
+                else -> "You have the latest version"
+            }, Toast.LENGTH_SHORT).show()
         }
     }
 
     private fun update() {
-        Updater.downloadAndInstall(this) { msg -> updateSub.text = msg }
+        updatePill.text = "Downloading…"
+        Updater.downloadAndInstall(this) { msg -> Toast.makeText(this, msg, Toast.LENGTH_LONG).show() }
     }
 
     private fun renameDialog() {
@@ -249,16 +293,17 @@ class MainActivity : Activity() {
             isSingleLine = true; hint = "Jarvis, Friday, Max…"
         }
         val wrap = FrameLayout(this).apply { setPadding(dp(22), dp(8), dp(22), 0); addView(box) }
-        val d = AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+        val theme = if (dark) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert
+        val d = AlertDialog.Builder(this, theme)
             .setTitle("Name your assistant")
-            .setMessage("One word. You'll wake it with \"Hey\" and this name.")
+            .setMessage("One word. You'll wake it with \u201CHey\u201D and this name.")
             .setView(wrap)
             .setPositiveButton("Save", null)
             .setNegativeButton("Cancel", null)
             .create()
         d.setOnShowListener {
             d.getButton(AlertDialog.BUTTON_POSITIVE).apply {
-                setTextColor(accent)
+                setTextColor(signal)
                 setOnClickListener { if (saveName(box.text.toString())) d.dismiss() }
             }
             d.getButton(AlertDialog.BUTTON_NEGATIVE).setTextColor(muted)
@@ -266,12 +311,12 @@ class MainActivity : Activity() {
         d.show()
     }
 
-    /** Saves a typed name; false (with a message) if it can't be used. */
+    /** Saves a typed name; false, with a message saying why, if it can't be used. */
     private fun saveName(typed: String): Boolean {
         val n = Phrases.cleanName(typed)
         val problem = when {
-            n == null -> "Use one word of letters, and not Claude, Gemini, Hey or OK"
-            !Hub.knowsWord(this, n) -> "\"${typed.trim()}\" isn't in the offline dictionary, so it can't be heard. Try another name."
+            n == null -> "Use one word of letters, and not Claude, Gemini, Hey or Okay"
+            !Hub.knowsWord(this, n) -> "\u201C${typed.trim()}\u201D isn't in the offline dictionary, so Sangavox can't hear it. Try another name."
             else -> null
         }
         if (problem != null) { Toast.makeText(this, problem, Toast.LENGTH_LONG).show(); return false }
@@ -301,155 +346,179 @@ class MainActivity : Activity() {
     private fun batteryFree() = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
     private fun needsAutostart() = Build.MANUFACTURER.lowercase() in setOf("xiaomi", "redmi", "poco", "oppo", "realme", "vivo", "iqoo", "oneplus")
 
+    private fun mood(): Mood {
+        val s = Hub.state
+        return when {
+            Hub.listener == null -> if (s.startsWith("Couldn't") || s.startsWith("Speech model failed")) Mood.FAILED else Mood.OFF
+            s == "Listening" -> Mood.LISTENING
+            s.startsWith("Speech model failed") || s.startsWith("Couldn't") -> Mood.FAILED
+            else -> Mood.HELD
+        }
+    }
+
     private fun refresh() {
         val n = cap(Hub.name(this))
         val def = Hub.default(this)
+        val mood = mood()
+
+        // Panel colour and the text on it.
+        val (fill, on) = when (mood) {
+            Mood.LISTENING -> signal to ink
+            Mood.HELD -> amber to ink
+            Mood.OFF -> graphite to paper
+            Mood.FAILED -> alarm to paper
+        }
+        paintHero(fill)
+        listOf(brand, heyLabel, nameView, stateView, heardView).forEach { it.setTextColor(on) }
+        heyLabel.alpha = 0.7f; heardView.alpha = 0.85f
+        bars.color = on
+        bars.live = mood == Mood.LISTENING
+        if (Build.VERSION.SDK_INT >= 30) window.insetsController?.setSystemBarsAppearance(
+            if (on == ink) WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS else 0,
+            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS)
+        updatePill.background = rounded(if (on == ink) 0x33000000 else signal, dp(20))
+        updatePill.setTextColor(ink)
+
+        nameView.text = n
+        stateView.text = when (mood) {
+            Mood.LISTENING -> "Listening"
+            Mood.OFF -> "Off"
+            else -> Hub.state
+        }
+
+        val heard = Hub.lastHeard
+        heardView.text = when {
+            mood == Mood.LISTENING && heard.isNotEmpty() -> "\u201C$heard\u201D"
+            mood == Mood.LISTENING -> "Say \u201CHey $n\u201D to open ${def.label} voice."
+            mood == Mood.HELD && Hub.state.startsWith("Silenced") -> "It picks up again by itself when the other app lets go of the mic."
+            mood == Mood.HELD -> "Listening starts again when you leave ${def.label}."
+            mood == Mood.FAILED -> "Tap Start to try again. If it keeps failing, reinstall the latest version."
+            else -> "Start it once and it keeps listening in the background."
+        }
+        if (heard.isNotEmpty() && heard != lastHeardShown) { lastHeardShown = heard; bars.pulse() }
+
         val running = Hub.listener != null
-        val listening = running && Hub.state == "Listening"
+        primary.text = if (running) "Stop listening" else "Start listening"
+        primary.setTextColor(when { !running -> ink; on == ink -> fill; else -> paper })
+        primary.background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF),
+            rounded(if (running) (if (on == ink) ink else 0x33FFFFFF) else signal, dp(28)), null)
+        primary.contentDescription = primary.text
 
-        statusChip.text = when { listening -> "●  Listening"; running -> "Paused"; else -> "Off" }
-        statusChip.setTextColor(if (listening) ok else muted)
-        statusChip.background = rounded(if (listening) Color.parseColor("#163A2E") else card, dp(20))
-
-        wave.listening = running
-        sayLine.text = SpannableStringBuilder("Hey ").apply {
-            val s = length; append(n)
-            setSpan(ForegroundColorSpan(accent), s, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        subLine.text = buildString {
-            append(when {
-                listening -> "Say it any time to open ${def.label} voice"
-                running -> Hub.state
-                else -> "Tap the button to start listening"
-            })
-            if (running && Hub.lastHeard.isNotEmpty()) append("\nLast heard: \u201C${Hub.lastHeard}\u201D")
-        }
-
-        // Setup checklist.
+        // Setup.
         val steps = buildList {
-            add(Step("Microphone", "So it can hear \"Hey $n\"", micAllowed()) { askMic() })
-            add(Step("Accessibility", "Presses the voice button for you", Hub.accessibilityOn) {
+            add(Step("Microphone", "So it can hear \u201CHey $n\u201D", micAllowed()) { askMic() })
+            add(Step("Accessibility", "Taps the voice button in ${def.label} for you", Hub.accessibilityOn) {
                 startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             })
-            add(Step("Battery", "Keeps it listening in the background", batteryFree()) {
+            add(Step("Battery", "Stops your phone from putting it to sleep", batteryFree()) {
                 startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
             })
-            if (needsAutostart()) add(Step("Autostart", "Your phone stops apps without it", null) { openAutostart() })
+            if (needsAutostart()) add(Step("Autostart", "Lets it come back after a restart", null) { openAutostart() })
         }
         val done = steps.count { it.done == true }
         val required = steps.count { it.done != null }
-        setupCard.visibility = if (done == required) View.GONE else View.VISIBLE
-        setupTitle.text = "Finish setup  ·  $done of $required"
-        setupProgress.max = required; setupProgress.progress = done
+        setupBlock.visibility = if (done == required) View.GONE else View.VISIBLE
+        setupCount.text = "$done of $required done"
         setupRows.removeAllViews()
         steps.forEach { setupRows.addView(stepRow(it)) }
 
-        nameValue.text = n
-        styleSegment(segClaude, def == Assistant.CLAUDE, claudeColor)
-        styleSegment(segGemini, def == Assistant.GEMINI, geminiColor)
+        opensTitle.text = "\u201CHey $n\u201D opens"
+        styleSegment(segClaude, def == Assistant.CLAUDE)
+        styleSegment(segGemini, def == Assistant.GEMINI)
         screenOffSwitch.isChecked = Hub.screenOff(this)
 
         wakeRows.removeAllViews()
-        val words = listOf("Hey $n" to def, "Hey Claude" to Assistant.CLAUDE, "Hey Gemini" to Assistant.GEMINI)
-        // "Okay" works in place of "Hey" for all of them.
-        words.forEachIndexed { i, (phrase, app) ->
-            if (i > 0) wakeRows.addView(line())
-            wakeRows.addView(row("\u201C$phrase\u201D", "or \u201C${phrase.replace("Hey", "Okay")}\u201D", appBadge(app)) {})
+        listOf("Hey $n" to def.label, "Hey Claude" to "Claude", "Hey Gemini" to "Gemini Live").forEach { (say, opens) ->
+            wakeRows.addView(wakeRow(say, opens))
+        }
+    }
+
+    private fun paintHero(target: Int) {
+        val shape = GradientDrawable().apply {
+            cornerRadii = floatArrayOf(0f, 0f, 0f, 0f, dp(32).toFloat(), dp(32).toFloat(), dp(32).toFloat(), dp(32).toFloat())
+            setColor(heroColor)
+        }
+        hero.background = shape
+        if (target == heroColor) return
+        heroAnim?.cancel()
+        val motion = Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
+        if (!motion) { heroColor = target; shape.setColor(target); return }
+        heroAnim = ValueAnimator.ofArgb(heroColor, target).apply {
+            duration = 320
+            addUpdateListener { heroColor = it.animatedValue as Int; shape.setColor(heroColor) }
+            start()
         }
     }
 
     private class Step(val name: String, val why: String, val done: Boolean?, val fix: () -> Unit)
 
-    // ---- views ----
+    // ---- small views ----
 
     private fun stepRow(s: Step): View {
         val r = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(16), 0, 0) }
-        val dot = label(if (s.done == true) "✓" else "", 13f, bg, medium = true).apply {
+        val mark = label(if (s.done == true) "\u2713" else "", 13f, bg, face = medium).apply {
             gravity = Gravity.CENTER
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
-                if (s.done == true) setColor(ok) else { setColor(Color.TRANSPARENT); setStroke(dp(2), muted) }
+                if (s.done == true) setColor(muted) else { setColor(Color.TRANSPARENT); setStroke(dp(2), signal) }
             }
+            contentDescription = if (s.done == true) "Done" else "Not done"
         }
-        r.addView(dot, LinearLayout.LayoutParams(dp(24), dp(24)).apply { rightMargin = dp(14) })
+        r.addView(mark, LinearLayout.LayoutParams(dp(22), dp(22)).apply { rightMargin = dp(14) })
         val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        words.addView(label(s.name, 16f, if (s.done == true) muted else text, medium = true))
+        words.addView(label(s.name, 16f, if (s.done == true) muted else text, face = medium))
         words.addView(label(s.why, 13f, muted))
         r.addView(words, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (s.done != true) r.addView(pillButton(if (s.done == null) "Open" else "Allow") { s.fix() })
+        if (s.done != true) r.addView(fillButton(if (s.done == null) "Open" else "Allow") { s.fix() })
         return r
     }
 
-    /** A settings row: title, optional subtitle, something on the right, optional chevron. */
-    private fun row(title: String, sub: String?, end: View?, chevron: Boolean = false, onClick: () -> Unit): View {
-        val r = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(dp(16), dp(14), dp(12), dp(14))
-            minimumHeight = dp(56)
-            background = RippleDrawable(ColorStateList.valueOf(Color.parseColor("#22FFFFFF")), null, null)
-            isClickable = true; setOnClickListener { onClick() }
-        }
-        val words = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        words.addView(label(title, 16f, text))
-        if (sub != null) words.addView(label(sub, 13f, muted).apply { setPadding(0, dp(2), 0, 0) })
-        r.addView(words, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
-        if (end != null) r.addView(end)
-        if (chevron) r.addView(label("›", 24f, muted).apply { setPadding(dp(10), 0, dp(4), dp(3)) })
-        return r
+    private fun wakeRow(say: String, opens: String) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL; minimumHeight = dp(48)
+        addView(label("\u201C$say\u201D", 17f, text), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        addView(label(opens, 15f, muted))
     }
 
-    /** Small coloured tag naming an app. */
-    private fun appBadge(a: Assistant, small: Boolean = false): TextView {
-        val c = if (a == Assistant.CLAUDE) claudeColor else geminiColor
-        return label(a.label, if (small) 12f else 13f, c, medium = true).apply {
-            setPadding(dp(10), dp(4), dp(10), dp(4))
-            background = rounded(Color.argb(40, Color.red(c), Color.green(c), Color.blue(c)), dp(10))
-        }
-    }
-
-    private fun segment(a: Assistant) = label(a.label, 15f, text, medium = true).apply {
+    private fun segment(a: Assistant) = label(a.label, 16f, text, face = medium).apply {
         gravity = Gravity.CENTER; isClickable = true
         setOnClickListener {
+            it.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
             Hub.setDefault(this@MainActivity, a)
-            Hub.listener?.let { it.pause(); it.resume() }
+            Hub.listener?.let { l -> l.pause(); l.resume() }
             refresh()
         }
     }
 
-    private fun styleSegment(v: TextView, on: Boolean, color: Int) {
-        v.background = if (on) rounded(color, dp(11)) else null
-        v.setTextColor(if (on) Color.WHITE else muted)
+    private fun styleSegment(v: TextView, on: Boolean) {
+        v.background = if (on) rounded(if (dark) text else 0xFF1E1B22.toInt(), dp(12)) else null
+        v.setTextColor(if (on) bg else muted)
+        v.isSelected = on
     }
 
-    private fun pillButton(t: String, onClick: () -> Unit) = label(t, 14f, Color.WHITE, medium = true).apply {
+    private fun fillButton(t: String, onClick: () -> Unit) = label(t, 14f, ink, face = medium).apply {
         gravity = Gravity.CENTER
-        setPadding(dp(18), dp(9), dp(18), dp(9))
-        background = RippleDrawable(ColorStateList.valueOf(Color.parseColor("#40FFFFFF")), rounded(accent, dp(20)), null)
+        setPadding(dp(18), dp(10), dp(18), dp(10))
+        background = RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), rounded(signal, dp(20)), null)
         isClickable = true; setOnClickListener { onClick() }
     }
 
-    private fun section(t: String) = label(t, 12f, muted, medium = true).apply {
-        letterSpacing = 0.14f
-        setPadding(dp(6), dp(24), 0, dp(8))
+    private fun outlineButton(t: String, onClick: () -> Unit) = label(t, 15f, text, face = medium).apply {
+        gravity = Gravity.CENTER
+        background = RippleDrawable(ColorStateList.valueOf(0x22888888),
+            GradientDrawable().apply { cornerRadius = dp(25).toFloat(); setStroke(dp(1), hairline); setColor(Color.TRANSPARENT) }, null)
+        isClickable = true; setOnClickListener { onClick() }
     }
 
-    private fun line() = View(this).apply {
-        setBackgroundColor(divider)
-        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1).apply { marginStart = dp(16) }
-    }
-
-    private fun cardView(padded: Boolean = false) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL
-        background = rounded(card, dp(20))
-        clipToOutline = true
-        if (padded) setPadding(dp(18), dp(16), dp(18), dp(18))
+    private fun rule() = View(this).apply {
+        setBackgroundColor(hairline)
+        layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1)
     }
 
     private fun rounded(color: Int, r: Int) = GradientDrawable().apply { setColor(color); cornerRadius = r.toFloat() }
 
-    private fun label(t: String, size: Float, color: Int, medium: Boolean = false) = TextView(this).apply {
-        text = t; textSize = size; setTextColor(color)
-        if (medium) typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+    private fun label(t: String, size: Float, color: Int, face: Typeface? = null) = TextView(this).apply {
+        text = t; setTextSize(TypedValue.COMPLEX_UNIT_SP, size); setTextColor(color)
+        if (face != null) typeface = face
     }
 
     private fun full() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
