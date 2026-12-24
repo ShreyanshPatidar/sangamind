@@ -141,6 +141,24 @@ class ListenService : Service(), RecognitionListener {
         }
     }
 
+    /** Opens Sangavox straight into "say what to log", after unlock if the phone is locked. */
+    private fun openLog() {
+        val pm = getSystemService(PowerManager::class.java)
+        @Suppress("DEPRECATION")
+        pm.newWakeLock(PowerManager.SCREEN_BRIGHT_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP, "heyassistant:wake").acquire(5_000)
+        val go = { startActivity(Intent(this, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_LOG, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)) }
+        if (getSystemService(KeyguardManager::class.java).isKeyguardLocked) {
+            stopUnlockWait()
+            val r = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { stopUnlockWait(); go() } }
+            unlockReceiver = r
+            registerReceiver(r, IntentFilter(Intent.ACTION_USER_PRESENT))
+            main.postDelayed({ if (unlockReceiver === r) { stopUnlockWait(); resume() } }, 30_000)
+            startActivity(Intent(this, UnlockActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } else go()
+    }
+
     private fun openAfterUnlock(a: Assistant) {
         stopUnlockWait()
         val r = object : BroadcastReceiver() {
@@ -168,6 +186,16 @@ class ListenService : Service(), RecognitionListener {
         val phrase = Phrases.heard(hypothesis, Hub.name(this)) ?: return
         if (firing) return
         firing = true
+        if (Phrases.isLog(phrase)) {
+            Log.i(TAG, "heard \"$phrase\" -> log")
+            runCatching {
+                getSystemService(android.os.Vibrator::class.java)
+                    .vibrate(android.os.VibrationEffect.createPredefined(android.os.VibrationEffect.EFFECT_HEAVY_CLICK))
+            }
+            pause()
+            main.post { openLog() }
+            return
+        }
         val target = Phrases.route(phrase, Hub.default(this))
         Log.i(TAG, "heard \"$phrase\" -> ${target.label}")
         runCatching {

@@ -22,7 +22,10 @@ object Phrases {
     fun all(name: String): List<String> = FIXED.keys.toList() + ownPhrases(name)
 
     private fun ownPhrases(name: String): List<String> =
-        if (name in RESERVED) emptyList() else listOf("hey $name", "okay $name")
+        if (name in RESERVED) emptyList() else listOf("hey $name", "okay $name", "hey $name log", "okay $name log")
+
+    /** "Hey <name> log" opens Sangavox's own log instead of an assistant. */
+    fun isLog(phrase: String) = phrase.endsWith(" log")
 
     private val RESERVED = setOf("claude", "cloud", "clod", "gemini", "hey", "ok", "okay")
 

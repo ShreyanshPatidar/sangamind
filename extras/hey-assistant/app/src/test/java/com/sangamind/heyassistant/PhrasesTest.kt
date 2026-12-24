@@ -49,6 +49,12 @@ class PhrasesTest {
         assertEquals(Assistant.CLAUDE, Phrases.route("okay clod", Assistant.GEMINI))
     }
 
+    @Test fun hearsTheLogPhrase() {
+        assertEquals("hey jarvis log", Phrases.heard(result("hey jarvis log", 0.9, 0.9, 0.8), "jarvis"))
+        assertTrue(Phrases.isLog("okay jarvis log"))
+        assertFalse(Phrases.isLog("hey jarvis"))
+    }
+
     @Test fun cleansTypedNames() {
         assertEquals("friday", Phrases.cleanName("  Friday "))
         assertNull(Phrases.cleanName("Claude"))

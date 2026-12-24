@@ -53,7 +53,7 @@ class MainActivity : Activity() {
 
     private val signal = 0xFFEF7A3E.toInt()   // listening
     private val amber = 0xFFE9B545.toInt()    // silenced or paused
-    private val graphite = 0xFF2B2830.toInt() // off
+    private val graphite get() = if (dark) 0xFF3A3542.toInt() else 0xFF2B2830.toInt() // off
     private val alarm = 0xFFD9534F.toInt()    // failed to start
     private val ink = 0xFF1E1714.toInt()      // text on orange or amber
     private val paper = 0xFFF3EFF5.toInt()    // text on graphite or red
@@ -79,8 +79,10 @@ class MainActivity : Activity() {
     private lateinit var screenOffSwitch: Switch
     private lateinit var wakeRows: LinearLayout
     private lateinit var versionView: TextView
+    private lateinit var totalsRow: LinearLayout
+    private lateinit var logRows: LinearLayout
 
-    private var heroColor = graphite
+    private var heroColor = 0
     private var heroAnim: ValueAnimator? = null
     private var lastHeardShown = ""
     private var latest: Updater.Latest? = null
@@ -98,6 +100,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        heroColor = graphite
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = bg
         // Draw the panel behind the status bar on every Android version, not only 15+.
@@ -135,12 +138,119 @@ class MainActivity : Activity() {
         scroll.requestApplyInsets()
         if (intent.getBooleanExtra(EXTRA_START, false)) start()
         if (intent.getBooleanExtra("open_skills", false)) startActivity(Intent(this, SkillsActivity::class.java))
+        if (intent.getBooleanExtra(EXTRA_LOG, false)) hero.post { startLog() }
+        intent.getStringExtra("log_text")?.let { logLine(it) }   // used by the emulator check
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra("open_skills", false)) startActivity(Intent(this, SkillsActivity::class.java))
+        if (intent.getBooleanExtra(EXTRA_LOG, false)) hero.post { startLog() }
+        intent.getStringExtra("log_text")?.let { logLine(it) }
     }
+
+    // ---- the daily log ----
+
+    private var resumeAfterLog = false
+
+    /** Asks Android's speech recogniser for one line (Indian English), then logs it. */
+    private fun startLog() {
+        val i = Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE, "en-IN")
+            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Say a meal or a set")
+        if (i.resolveActivity(packageManager) == null) { typeLog(); return }
+        // Free the mic for the recogniser; listening picks up again after.
+        resumeAfterLog = Hub.listener != null
+        Hub.listener?.pause()
+        @Suppress("DEPRECATION") startActivityForResult(i, REQ_LOG)
+    }
+
+    @Deprecated("Activity result for the speech recogniser")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != REQ_LOG) return
+        if (resumeAfterLog) { resumeAfterLog = false; Hub.listener?.resume() }
+        val said = data?.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS)?.firstOrNull() ?: return
+        logLine(said)
+    }
+
+    private fun typeLog() {
+        val box = EditText(this).apply { hint = "two eggs and toast, or bench 80 for 8"; isSingleLine = true }
+        val wrap = FrameLayout(this).apply { setPadding(dp(22), dp(8), dp(22), 0); addView(box) }
+        val theme = if (dark) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert
+        AlertDialog.Builder(this, theme).setTitle("Log a meal or a set").setView(wrap)
+            .setPositiveButton("Log") { _, _ -> logLine(box.text.toString()) }
+            .setNegativeButton("Cancel", null).show()
+    }
+
+    private fun logLine(said: String) {
+        val e = Parser.parse(said)
+        if (e == null) {
+            Toast.makeText(this, "Couldn't match \u201C$said\u201D to a food or an exercise. Long-press Log to type it.", Toast.LENGTH_LONG).show()
+            return
+        }
+        DailyLog.add(this, e)
+        hero.performHapticFeedback(HapticFeedbackConstants.CONFIRM)
+        refreshLog()
+    }
+
+    private fun refreshLog() {
+        val today = DailyLog.today(this)
+        val sum = today.mapNotNull { (it.entry as? Entry.Food)?.macros }.fold(Macros.ZERO) { a, b -> a + b }
+        totalsRow.removeAllViews()
+        listOf("${sum.p.toInt()} g" to "protein", "${sum.c.toInt()} g" to "carbs", "${sum.f.toInt()} g" to "fat", "${sum.kcal.toInt()}" to "kcal")
+            .forEach { (v, k) ->
+                val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+                col.addView(label(v, 22f, text, face = display))
+                col.addView(label(k, 13f, muted))
+                totalsRow.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+            }
+        logRows.removeAllViews()
+        if (today.isEmpty()) {
+            logRows.addView(label("Nothing logged yet. Tap Log and say a meal or a set, like \u201Ctwo eggs and toast\u201D or \u201Cbench 80 for 8\u201D. Or say \u201CHey ${cap(Hub.name(this))} log\u201D.", 14f, muted),
+                full().apply { topMargin = dp(10) })
+            return
+        }
+        today.reversed().forEach { saved -> logRows.addView(logRow(saved)) }
+        logRows.addView(label("Food values are typical-portion estimates.", 12f, muted), full().apply { topMargin = dp(8) })
+    }
+
+    private fun logRow(saved: DailyLog.Saved): View {
+        val e = saved.entry
+        val (title, detail) = when (e) {
+            is Entry.Food -> cap(e.text) to "${e.macros.p.toInt()} g protein, ${e.macros.kcal.toInt()} kcal"
+            is Entry.Lift -> {
+                val now = describe(e)
+                val last = DailyLog.lastBefore(this, e.exercise, saved.at)
+                e.exercise to (if (last != null) "$now. Last time ${describe(last)}" else now)
+            }
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(0, dp(12), 0, 0); isLongClickable = true
+            addView(label(title, 16f, text, face = medium))
+            addView(label(detail, 14f, muted))
+            contentDescription = "$title. $detail. Long-press to remove."
+            setOnLongClickListener {
+                val theme = if (dark) android.R.style.Theme_Material_Dialog_Alert else android.R.style.Theme_Material_Light_Dialog_Alert
+                AlertDialog.Builder(this@MainActivity, theme).setMessage("Remove \u201C$title\u201D from today?")
+                    .setPositiveButton("Remove") { _, _ -> DailyLog.remove(this@MainActivity, saved.at); refreshLog() }
+                    .setNegativeButton("Keep", null).show()
+                true
+            }
+        }
+    }
+
+    private fun describe(l: Entry.Lift): String {
+        val parts = mutableListOf<String>()
+        if (l.seconds > 0) parts += "${l.seconds} s hold"
+        if (l.weightKg > 0) parts += "${trim(l.weightKg)} kg"
+        if (l.reps > 0) parts += "${l.reps} reps"
+        if (l.sets > 1) parts += "${l.sets} sets"
+        return parts.joinToString(", ").ifEmpty { "logged" }
+    }
+
+    private fun trim(d: Double) = if (d % 1.0 == 0.0) d.toInt().toString() else d.toString()
 
     // ---- building ----
 
@@ -193,6 +303,20 @@ class MainActivity : Activity() {
 
     private fun buildBody(): View {
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(28)) }
+
+        // Today: what you ate and lifted, said out loud. Daily use, so it sits first.
+        val todayHead = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        todayHead.addView(label("Today", 20f, text, face = display), LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        todayHead.addView(fillButton("Log") { startLog() }.apply {
+            contentDescription = "Log a meal or a set by voice. Long-press to type it."
+            setOnLongClickListener { typeLog(); true }
+        })
+        body.addView(todayHead, full().apply { topMargin = dp(22) })
+        totalsRow = LinearLayout(this)
+        body.addView(totalsRow, full().apply { topMargin = dp(14) })
+        logRows = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(logRows, full().apply { topMargin = dp(6) })
+        body.addView(rule(), full().apply { topMargin = dp(18) })
 
         // Setup: only while something is still missing.
         setupBlock = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -275,6 +399,7 @@ class MainActivity : Activity() {
         super.onResume()
         Hub.onChange = { refresh() }
         refresh()
+        refreshLog()
         if (!checkedThisLaunch) { checkedThisLaunch = true; checkForUpdate(manual = false) }
     }
 
@@ -468,7 +593,7 @@ class MainActivity : Activity() {
         screenOffSwitch.isChecked = Hub.screenOff(this)
 
         wakeRows.removeAllViews()
-        listOf("Hey $n" to def.label, "Hey Claude" to "Claude", "Hey Gemini" to "Gemini Live").forEach { (say, opens) ->
+        listOf("Hey $n" to def.label, "Hey $n log" to "Today's log", "Hey Claude" to "Claude", "Hey Gemini" to "Gemini Live").forEach { (say, opens) ->
             wakeRows.addView(wakeRow(say, opens))
         }
     }
@@ -564,5 +689,9 @@ class MainActivity : Activity() {
     private fun full() = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
     private fun cap(s: String) = s.replaceFirstChar { it.uppercase() }
 
-    companion object { const val EXTRA_START = "start" }
+    companion object {
+        const val EXTRA_START = "start"
+        const val EXTRA_LOG = "log"
+        private const val REQ_LOG = 41
+    }
 }
