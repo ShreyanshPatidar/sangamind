@@ -100,6 +100,8 @@ class MainActivity : Activity() {
         super.onCreate(savedInstanceState)
         window.statusBarColor = Color.TRANSPARENT
         window.navigationBarColor = bg
+        // Draw the panel behind the status bar on every Android version, not only 15+.
+        if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
 
         val page = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         page.addView(buildHero(), full())
@@ -118,13 +120,17 @@ class MainActivity : Activity() {
             insets
         }
         setContentView(scroll)
+        scroll.requestApplyInsets()
         if (intent.getBooleanExtra(EXTRA_START, false)) start()
     }
 
     // ---- building ----
 
     private fun buildHero(): View {
-        hero = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(38), dp(24), dp(24))
+        }
 
         val top = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         brand = label("Sangavox", 17f, paper, face = display)
