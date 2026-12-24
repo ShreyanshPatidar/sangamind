@@ -11,7 +11,9 @@ import wave
 
 from vosk import KaldiRecognizer, Model, SetLogLevel
 
-PHRASES = ["hey claude", "ok claude", "hey gemini", "ok gemini", "hey jarvis", "ok jarvis"]
+PHRASES = ["hey claude", "okay claude", "hey cloud", "okay cloud", "hey clod", "okay clod",
+           "hey gemini", "okay gemini", "hey jarvis", "okay jarvis"]
+CLAUDE_ALIASES = {"hey cloud": "hey claude", "okay cloud": "okay claude", "hey clod": "hey claude", "okay clod": "okay claude"}
 
 
 def grammar() -> str:
@@ -42,7 +44,8 @@ def main() -> int:
     for name in sorted(os.listdir(sys.argv[2])):
         said = name[:-4]
         got = heard(model, os.path.join(sys.argv[2], name))
-        good = (got == said) if said in PHRASES else (got not in PHRASES)
+        got_as = CLAUDE_ALIASES.get(got, got)
+        good = (got_as == said) if said in PHRASES else (got not in PHRASES)
         ok &= good
         print(f"{'OK  ' if good else 'FAIL'} said '{said}' -> heard '{got}'")
     return 0 if ok else 1

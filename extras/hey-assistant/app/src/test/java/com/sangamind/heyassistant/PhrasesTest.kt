@@ -25,21 +25,28 @@ class PhrasesTest {
     }
 
     @Test fun rejectsLowConfidence() {
-        assertNull(Phrases.heard(result("ok claude", 0.98, 0.6)))
-        assertNull(Phrases.heard(result("hey jarvis", 0.7, 0.99)))
+        assertNull(Phrases.heard(result("okay claude", 0.98, 0.5)))
+        assertNull(Phrases.heard(result("hey jarvis", 0.6, 0.99)))
     }
 
     @Test fun rejectsDecoysUnknownEmptyAndMissingConfidence() {
-        assertNull(Phrases.heard(result("ok cloud")))
+        assertNull(Phrases.heard(result("okay clothes")))
         assertNull(Phrases.heard(result("[unk]")))
         assertNull(Phrases.heard("""{"text" : ""}"""))
-        assertNull(Phrases.heard("""{"text" : "ok claude"}"""))
+        assertNull(Phrases.heard("""{"text" : "okay claude"}"""))
     }
 
     @Test fun hearsYourOwnNameOnlyAfterYouSetIt() {
         assertEquals("hey friday", Phrases.heard(result("hey friday", 0.95, 0.95), "friday"))
         assertNull(Phrases.heard(result("hey jarvis", 0.95, 0.95), "friday"))
         assertEquals("hey claude", Phrases.heard(result("hey claude", 0.95, 0.95), "friday"))
+    }
+
+    @Test fun hearsOkayAndTheCloudAccent() {
+        assertEquals("okay claude", Phrases.heard(result("okay claude", 0.9, 0.75)))
+        assertEquals("hey cloud", Phrases.heard(result("hey cloud", 0.9, 0.8)))
+        assertEquals(Assistant.CLAUDE, Phrases.route("hey cloud", Assistant.GEMINI))
+        assertEquals(Assistant.CLAUDE, Phrases.route("okay clod", Assistant.GEMINI))
     }
 
     @Test fun cleansTypedNames() {
@@ -52,9 +59,9 @@ class PhrasesTest {
 
     @Test fun routesNamedAppsAndYourNameToTheDefault() {
         assertEquals(Assistant.CLAUDE, Phrases.route("hey claude", Assistant.GEMINI))
-        assertEquals(Assistant.GEMINI, Phrases.route("ok gemini", Assistant.CLAUDE))
+        assertEquals(Assistant.GEMINI, Phrases.route("okay gemini", Assistant.CLAUDE))
         assertEquals(Assistant.GEMINI, Phrases.route("hey jarvis", Assistant.GEMINI))
-        assertEquals(Assistant.CLAUDE, Phrases.route("ok jarvis", Assistant.CLAUDE))
+        assertEquals(Assistant.CLAUDE, Phrases.route("okay jarvis", Assistant.CLAUDE))
     }
 
     @Test fun findsEachAppsVoiceButton() {
@@ -68,7 +75,7 @@ class PhrasesTest {
     @Test fun grammarHasPhrasesDecoysAndUnknown() {
         val g = Phrases.grammar("jarvis")
         for (p in Phrases.all("jarvis")) assertTrue(g.contains("\"$p\""))
-        assertTrue(g.contains("\"cloud\""))
+        assertTrue(g.contains("\"hey cloud\""))
         assertTrue(g.endsWith("\"[unk]\"]"))
     }
 }

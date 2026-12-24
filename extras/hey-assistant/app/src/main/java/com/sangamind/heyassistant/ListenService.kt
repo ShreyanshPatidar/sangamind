@@ -11,6 +11,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.media.AudioManager
+import android.media.AudioRecordingConfiguration
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
@@ -31,6 +33,23 @@ class ListenService : Service(), RecognitionListener {
     private var firing = false
     private var unlockReceiver: BroadcastReceiver? = null
 
+    // Android silences our mic while another app (a call, a voice chat) is recording.
+    private val recCallback = object : AudioManager.AudioRecordingCallback() {
+        override fun onRecordingConfigChanged(configs: MutableList<AudioRecordingConfiguration>) {
+            if (speech == null) return
+            if (configs.any { it.isClientSilenced }) {
+                Hub.report(state = "Silenced: another app is using the mic")
+                notify("Silenced while another app uses the mic")
+            } else {
+                Hub.report(state = "Listening")
+                notify(listeningText())
+            }
+        }
+    }
+
+    private fun listeningText() =
+        "Listening · Hey ${Hub.name(this).replaceFirstChar { it.uppercase() }} opens ${Hub.default(this).label}"
+
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
             screenOn = i.action == Intent.ACTION_SCREEN_ON
@@ -43,19 +62,30 @@ class ListenService : Service(), RecognitionListener {
     override fun onCreate() {
         super.onCreate()
         Hub.listener = this
-        startForeground(1, notification("Starting…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        Hub.report(state = "Loading the speech model…")
+        try {
+            startForeground(1, notification("Starting…"), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        } catch (e: Exception) {
+            Log.e(TAG, "could not start in the foreground", e)
+            Hub.report(state = "Couldn't start: open Sangavox and tap the button")
+            stopSelf(); return
+        }
+        getSystemService(AudioManager::class.java).registerAudioRecordingCallback(recCallback, main)
         registerReceiver(screenReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_SCREEN_OFF)
         })
         StorageService.unpack(this, "model-en-us", "model",
             { m -> model = m; resume() },
-            { e -> Log.e(TAG, "model unpack failed", e); notify("Speech model failed to load") })
+            { e -> Log.e(TAG, "model unpack failed", e); notify("Speech model failed to load")
+                Hub.report(state = "Speech model failed to load: ${e.message}") })
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
 
     override fun onDestroy() {
-        unregisterReceiver(screenReceiver)
+        runCatching { getSystemService(AudioManager::class.java).unregisterAudioRecordingCallback(recCallback) }
+        runCatching { unregisterReceiver(screenReceiver) }
+        Hub.report(state = "Off")
         stopUnlockWait()
         speech?.let { it.stop(); it.shutdown() }
         speech = null
@@ -74,9 +104,11 @@ class ListenService : Service(), RecognitionListener {
                 val rec = Recognizer(m, 16000f, Phrases.grammar(Hub.name(this))).apply { setWords(true) }
                 firing = false
                 speech = SpeechService(rec, 16000f).also { it.startListening(this) }
-                notify("Listening · Hey ${Hub.name(this).replaceFirstChar { it.uppercase() }} opens ${Hub.default(this).label}")
+                notify(listeningText())
+                Hub.report(state = "Listening")
             } catch (e: Exception) {
                 Log.e(TAG, "start listening failed", e); notify("Microphone busy, retrying")
+                Hub.report(state = "Microphone busy, retrying…")
                 main.postDelayed({ resume() }, 5_000)
             }
         }
@@ -88,6 +120,7 @@ class ListenService : Service(), RecognitionListener {
             speech?.let { it.stop(); it.shutdown() }
             speech = null
             notify("Paused")
+            Hub.report(state = "Paused")
         }
     }
 
@@ -126,6 +159,7 @@ class ListenService : Service(), RecognitionListener {
     // Decide only on a finished utterance; partial results fire on half-heard speech.
     override fun onPartialResult(hypothesis: String) {}
     override fun onResult(hypothesis: String) {
+        Regex("\"text\"\\s*:\\s*\"([^\"]+)\"").find(hypothesis)?.groupValues?.get(1)?.let { Hub.report(heard = it) }
         val phrase = Phrases.heard(hypothesis, Hub.name(this)) ?: return
         if (firing) return
         firing = true
@@ -133,6 +167,8 @@ class ListenService : Service(), RecognitionListener {
         Log.i(TAG, "heard \"$phrase\" -> ${target.label}")
         pause()
         main.post { open(target) }
+        // Normally listening restarts when you leave the assistant; this is a backstop.
+        main.postDelayed({ if (speech == null && unlockReceiver == null) resume() }, 120_000)
     }
     override fun onFinalResult(hypothesis: String) {}
     override fun onError(e: Exception) { Log.e(TAG, "recognizer error", e); pause(); main.postDelayed({ resume() }, 3_000) }

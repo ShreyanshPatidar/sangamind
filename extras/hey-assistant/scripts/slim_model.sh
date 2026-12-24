@@ -10,7 +10,7 @@ WORK="$(mktemp -d)"
 
 # Test speech: every wake phrase, plus ordinary sentences that must not fire it.
 mkdir -p "$WORK/wav"
-for t in "hey claude" "ok claude" "hey gemini" "ok gemini" "hey jarvis" "ok jarvis" \
+for t in "hey claude" "okay claude" "hey gemini" "okay gemini" "hey jarvis" "okay jarvis" \
          "what is the weather today" "call my father" "the cloud is grey"; do
   espeak-ng -s 140 -w "$WORK/raw.wav" "$t"
   ffmpeg -loglevel error -y -i "$WORK/raw.wav" -ar 16000 -ac 1 -sample_fmt s16 "$WORK/wav/$t.wav"

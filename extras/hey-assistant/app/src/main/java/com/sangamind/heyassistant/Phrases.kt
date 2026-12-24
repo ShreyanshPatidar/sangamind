@@ -8,31 +8,36 @@ object Phrases {
     /** Phrases that always open one app, whatever your assistant is called. */
     private val FIXED: Map<String, Assistant> = linkedMapOf(
         "hey claude" to Assistant.CLAUDE,
-        "ok claude" to Assistant.CLAUDE,
+        "okay claude" to Assistant.CLAUDE,
+        // "Claude" often comes out as "cloud" or "clod", especially in Indian English.
+        "hey cloud" to Assistant.CLAUDE,
+        "okay cloud" to Assistant.CLAUDE,
+        "hey clod" to Assistant.CLAUDE,
+        "okay clod" to Assistant.CLAUDE,
         "hey gemini" to Assistant.GEMINI,
-        "ok gemini" to Assistant.GEMINI,
+        "okay gemini" to Assistant.GEMINI,
     )
 
-    /** Every phrase listened for: the fixed ones plus "hey <name>" and "ok <name>". */
+    /** Every phrase listened for: the fixed ones plus "hey <name>" and "okay <name>". */
     fun all(name: String): List<String> = FIXED.keys.toList() + ownPhrases(name)
 
     private fun ownPhrases(name: String): List<String> =
-        if (name in RESERVED) emptyList() else listOf("hey $name", "ok $name")
+        if (name in RESERVED) emptyList() else listOf("hey $name", "okay $name")
 
-    private val RESERVED = setOf("claude", "gemini", "hey", "ok", "okay")
+    private val RESERVED = setOf("claude", "cloud", "clod", "gemini", "hey", "ok", "okay")
 
     /**
      * Sound-alikes. Limited to the phrases alone, the recogniser forces any speech onto the
      * nearest one; these give near-misses somewhere else to land, so TV and chatter don't fire it.
      */
     val DECOYS = listOf(
-        "okay", "hey", "hi", "oh", "cloud", "clouds", "close", "clothes", "claw", "clause", "clear",
-        "code", "called", "glad", "gem", "jim", "jimmy", "many", "mini", "jenny", "jar", "service",
+        "okay", "hey", "hi", "oh", "close", "clothes", "clear",
+        "code", "called", "glad", "jim", "jimmy", "many", "jenny", "service",
         "nervous", "harvest", "hello", "yeah", "the", "and", "a", "is", "it", "you", "i", "that",
     )
 
     /** Every word of the phrase must be at least this sure. */
-    const val MIN_CONFIDENCE = 0.85
+    const val MIN_CONFIDENCE = 0.70
 
     private val textField = Regex("\"text\"\\s*:\\s*\"([^\"]*)\"")
     private val confField = Regex("\"conf\"\\s*:\\s*([0-9.]+)")

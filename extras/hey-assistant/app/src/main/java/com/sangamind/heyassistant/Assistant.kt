@@ -25,6 +25,16 @@ object Hub {
     @Volatile var listener: ListenService? = null
     @Volatile var accessibilityOn = false
 
+    /** What the listener is doing right now, and the last words it caught, for the app screen. */
+    @Volatile var state = "Off"
+    @Volatile var lastHeard = ""
+    @Volatile var onChange: (() -> Unit)? = null
+    fun report(state: String? = null, heard: String? = null) {
+        state?.let { this.state = it }
+        heard?.let { lastHeard = it }
+        android.os.Handler(android.os.Looper.getMainLooper()).post { onChange?.invoke() }
+    }
+
     fun armPress(a: Assistant) { waitingFor = a; pressUntil = SystemClock.elapsedRealtime() + PRESS_WINDOW_MS }
     fun disarm() { waitingFor = null; pressUntil = 0L }
     fun pressArmed() = waitingFor != null && SystemClock.elapsedRealtime() < pressUntil

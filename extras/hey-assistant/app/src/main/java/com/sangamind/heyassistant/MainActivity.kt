@@ -188,8 +188,10 @@ class MainActivity : Activity() {
         if (intent.getBooleanExtra(EXTRA_START, false)) start()
     }
 
+    override fun onPause() { Hub.onChange = null; super.onPause() }
+
     override fun onResume() {
-        super.onResume(); refresh()
+        super.onResume(); Hub.onChange = { refresh() }; refresh()
         if (!checkedThisLaunch) { checkedThisLaunch = true; checkForUpdate(manual = false) }
     }
     override fun onRequestPermissionsResult(code: Int, perms: Array<out String>, results: IntArray) {
@@ -302,18 +304,26 @@ class MainActivity : Activity() {
     private fun refresh() {
         val n = cap(Hub.name(this))
         val def = Hub.default(this)
-        val listening = Hub.listener != null
+        val running = Hub.listener != null
+        val listening = running && Hub.state == "Listening"
 
-        statusChip.text = if (listening) "●  Listening" else "Off"
+        statusChip.text = when { listening -> "●  Listening"; running -> "Paused"; else -> "Off" }
         statusChip.setTextColor(if (listening) ok else muted)
         statusChip.background = rounded(if (listening) Color.parseColor("#163A2E") else card, dp(20))
 
-        wave.listening = listening
+        wave.listening = running
         sayLine.text = SpannableStringBuilder("Hey ").apply {
             val s = length; append(n)
             setSpan(ForegroundColorSpan(accent), s, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
-        subLine.text = if (listening) "Say it any time to open ${def.label} voice" else "Tap the button to start listening"
+        subLine.text = buildString {
+            append(when {
+                listening -> "Say it any time to open ${def.label} voice"
+                running -> Hub.state
+                else -> "Tap the button to start listening"
+            })
+            if (running && Hub.lastHeard.isNotEmpty()) append("\nLast heard: \u201C${Hub.lastHeard}\u201D")
+        }
 
         // Setup checklist.
         val steps = buildList {
@@ -341,9 +351,10 @@ class MainActivity : Activity() {
 
         wakeRows.removeAllViews()
         val words = listOf("Hey $n" to def, "Hey Claude" to Assistant.CLAUDE, "Hey Gemini" to Assistant.GEMINI)
+        // "Okay" works in place of "Hey" for all of them.
         words.forEachIndexed { i, (phrase, app) ->
             if (i > 0) wakeRows.addView(line())
-            wakeRows.addView(row("\u201C$phrase\u201D", if (i == 0) "Your name · or \"OK $n\"" else null, appBadge(app)) {})
+            wakeRows.addView(row("\u201C$phrase\u201D", "or \u201C${phrase.replace("Hey", "Okay")}\u201D", appBadge(app)) {})
         }
     }
 
