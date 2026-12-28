@@ -10,7 +10,7 @@ const ENV = 'NEXT_PUBLIC_SITE_URL=https://example.test\nSUPABASE_SECRET_KEY=' + 
 // Everything the mod reaches outside itself, answered here: who this session is, the time, the
 // store every session shares (a Map), one .env.local file, the process probe, the user's answer
 // to a question, and the tools themselves (each returns `output`).
-function world(on: any, opts: { answer?: string; playwrightRunning?: number; output?: any; failing?: boolean } = {}) {
+function world(on: any, opts: { answer?: string; nobodyToAsk?: boolean; playwrightRunning?: number; output?: any; failing?: boolean } = {}) {
   const store = new Map<string, unknown>()
   const asked: string[] = []
   const toolsRun: string[] = []
@@ -43,6 +43,7 @@ function world(on: any, opts: { answer?: string; playwrightRunning?: number; out
     if (e.tool === 'AskUserQuestion') {
       const q = e.questions[0].question
       asked.push(q)
+      if (opts.nobodyToAsk) return { isError: true, result: 'no one to ask', text: 'no one to ask' }
       return { result: { questions: e.questions, answers: { [q]: opts.answer ?? '' } } }
     }
     toolsRun.push(e.tool)
@@ -98,6 +99,17 @@ test('a force push is held, and refused when the user says no', async ($, on) =>
   expect(String(r.deny ?? r.text)).toContain('chose not to run')
 })
 
+test('with nobody to ask, a force push is held without claiming the user said no', async ($, on) => {
+  const w = world(on, { nobodyToAsk: true })
+
+  const r: any = await $.tool.call({ tool: 'Bash', command: 'git push --force origin main' })
+
+  expect(w.toolsRun).toEqual([])
+  expect(w.asked.length).toBe(1)
+  expect(String(r.deny ?? r.text)).toContain('no answer came back')
+  expect(String(r.deny ?? r.text)).not.toContain('user chose')
+})
+
 test('deleting node_modules is not treated as risky', async ($, on) => {
   const w = world(on, { answer: "Don't run" })
 
@@ -124,6 +136,19 @@ test('an edit to a file another open chat just changed is held, and refused when
   expect(w.toolsRun).toEqual([])
   expect(String(r.deny ?? r.text)).toContain('another open chat ("GST on sales") changed it 4 min ago')
   expect(w.asked[0]).toContain('goods-form.tsx')
+})
+
+test('with nobody to ask, the edit is held without claiming the user said no', async ($, on) => {
+  const w = world(on, { nobodyToAsk: true })
+  anotherChatChanged(w.store)
+
+  const r: any = await $.tool.call({ tool: 'Edit', file_path: FILE, old_string: 'a', new_string: 'b' })
+
+  expect(w.toolsRun).toEqual([])
+  expect(w.asked.length).toBe(1)
+  expect(String(r.deny ?? r.text)).toContain('no answer came back')
+  expect(String(r.deny ?? r.text)).toContain('another open chat ("GST on sales") changed it 4 min ago')
+  expect(String(r.deny ?? r.text)).not.toContain('user chose')
 })
 
 test('"Edit anyway" lets the edit through, and the file is then recorded as this chat\'s', async ($, on) => {
