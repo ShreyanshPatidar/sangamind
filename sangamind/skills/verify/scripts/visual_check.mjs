@@ -13,10 +13,20 @@
 // Flags are found from the rendered page, so a clean run means "nothing obvious", not "looks good":
 // open the screenshots and look at them. Exit code 1 when anything is flagged.
 // Needs Playwright: `npm i -D playwright && npx playwright install chromium` (or run with npx).
-import { chromium } from "playwright";
 import { mkdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import { resolve, join } from "node:path";
 import { pathToFileURL } from "node:url";
+
+// Playwright is installed in the project being checked, not beside this script, so look there first.
+let chromium;
+for (const from of [join(process.cwd(), "package.json"), import.meta.url]) {
+  try { ({ chromium } = createRequire(from)("playwright")); break; } catch (e) { if (e.code !== "MODULE_NOT_FOUND") throw e; }
+}
+if (!chromium) {
+  console.error("Playwright not found. In your project folder run: npm i -D playwright && npx playwright install chromium");
+  process.exit(2);
+}
 
 const args = process.argv.slice(2);
 const target = args.find((a) => !a.startsWith("--") && !/^\d+$/.test(a) && !["desktop", "mobile"].includes(a));
