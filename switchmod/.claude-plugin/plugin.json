@@ -4,6 +4,7 @@
   "author": {
     "name": "Shreyansh Patidar"
   },
+  "license": "PolyForm-Noncommercial-1.0.0",
   "userConfig": {
     "usageMeter": {
       "type": "boolean",
