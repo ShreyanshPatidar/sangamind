@@ -745,27 +745,6 @@ async function viewerToolResult($, e, next) {
 
 // ── your own messages: [Image #4] and [Pasted text #1 +40 lines] ───────────
 
-// Temporary: what the viewer saw, newest last, in trace.log beside the mod, to find why the
-// message buttons do not show in a live session.
-const traced = []
-let traceDirty = false
-async function trace($, what, data) {
-  traced.push(new Date().toISOString() + ' ' + what + ' ' + JSON.stringify(data))
-  while (traced.length > 60) traced.shift()
-  traceDirty = true
-}
-
-// Written from a timer, never while drawing.
-async function flushTrace($) {
-  if (!traceDirty) return
-  traceDirty = false
-  try {
-    await $.fs.write($.plugin.root + '/trace-' + (await sessionId($)).slice(0, 8) + '.log', traced.join('\n') + '\n')
-  } catch (err) {
-    traced.push('trace write failed: ' + String(err))
-  }
-}
-
 const IMAGE_MARK = /\[Image #(\d+)\]/g
 const PASTE_MARK = /\[Pasted text #(\d+)[^\]]*\]/g
 let prompts = null // the prompts this chat sent, pastes expanded, newest last (kept in $.store)
@@ -778,7 +757,6 @@ async function sentPrompts($) {
 
 // Every prompt as it reaches the model, so a pasted block can be shown whole later.
 async function viewerPromptSubmit($, e) {
-  await trace($, 'prompt.submit', { origin: e.origin, attachments: e.attachments, text: String(e.text || '').slice(0, 160) })
   if (!enabled('outputViewer')) return
   const c = (await config($)).outputViewer
   const list = await sentPrompts($)
@@ -851,7 +829,6 @@ async function viewerUserMessage($, e, next) {
   if (!enabled('outputViewer')) return next(e)
   const theirs = await next(e)
   const text = String(e.props.text || '')
-  await trace($, 'UserMessage', { surface: e.surface, origin: e.props.origin, isExpanded: e.props.isExpanded, text: text.slice(0, 160) })
   if (e.surface !== 'terminal' || e.props.origin.kind !== 'composer' || !/\[(Image|Pasted text) #\d+/.test(text)) return theirs
   const { Box, Button, Text } = $.ui.resolve(e)
   const row = [Text({ dimColor: true, children: ['  '] })]
@@ -862,7 +839,6 @@ async function viewerUserMessage($, e, next) {
     row.push(Button({ key: 'ptxt-' + m[1], label: 'Pasted text #' + m[1], dimColor: true, onPress: () => void showPaste($, text, m[1]) }), Text({ children: [' '] }))
   }
   const bar = Box({ flexDirection: 'row', flexWrap: 'wrap', children: row })
-  await trace($, 'buttons', { buttons: (row.length - 1) / 2, hadTheirs: !!theirs })
   return theirs ? Box({ flexDirection: 'column', children: [theirs, bar] }) : bar
 }
 
@@ -2172,8 +2148,6 @@ export function register(on, options) {
 
   on('session.start', async ($, e, next) => {
     await $.command.register({ name: 'switchmod', immediate: true, description: 'SwitchMod settings: turn each feature on or off' })
-    await trace($, 'session.start', { options, surfaces: await $.session.surfaces() })
-    $.clock.every(2000, () => void flushTrace($))
     await secretsSessionStart($)
     await meterSessionStart($)
     await viewerSessionStart($)
