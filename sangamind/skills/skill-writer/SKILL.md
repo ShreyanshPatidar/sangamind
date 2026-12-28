@@ -3,7 +3,7 @@ name: skill-writer
 description: Shreyansh's own skill-writing guide - write, structure or fix a Claude Code skill (SKILL.md anatomy, frontmatter, progressive disclosure, bundled scripts, validation, packaging) or turn a repeated prompt or workflow into a skill. For measuring a skill with evals and benchmarks, use the official skill-creator instead.
 ---
 
-# Skill Creator
+# Skill Writer
 
 This skill provides guidance for creating effective skills.
 
@@ -129,15 +129,13 @@ Skip if the skill already exists.
 
 ### Step 4: Edit the Skill
 
-For design patterns, see:
-- **Multi-step processes**: See [references/workflows.md](references/workflows.md)
-- **Specific output formats**: See [references/output-patterns.md](references/output-patterns.md)
-
 **Frontmatter rules:**
 - `name`: kebab-case, max 64 chars, must match directory name
 - `description`: max 1024 chars, include what it does AND when to use it — all "when to use" info goes here (body loads after trigger)
 - `allowed-tools`: optional — restrict tool access (e.g. `Read, Grep, Glob` for read-only skills)
-- No other fields in frontmatter
+- `when_to_use`: optional — extra trigger phrases, read by Claude Code
+- Quote any value that contains `: ` (colon then space), or the YAML is invalid
+- Other allowed fields: `license`, `metadata`, `compatibility`
 
 **Description formula:** `[What it does] + [When to use it] + [Key trigger words]`
 ```yaml
