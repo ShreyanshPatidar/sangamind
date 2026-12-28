@@ -77,7 +77,7 @@ def main():
     ok = 2 <= len(qs) <= 3 and not no_pause
     detail = f"{len(qs)} question(s) in the first ~70 words"
     if no_pause:
-        detail += "; no pause of 0.5 s+ after: " + " | ".join(f"...{x.strip()}?" for x in no_pause)
+        detail += "; no pause of 0.5 s+ after: " + " | ".join(f"...{x.strip()}" for x in no_pause)
     results.append(("QUESTIONS", ok, detail))
 
     # TITLE: the title's key words spoken early

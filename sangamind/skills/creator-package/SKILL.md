@@ -14,7 +14,7 @@ thumbnail repeats the title, and half the click surface says the same thing twic
 
 ```bash
 python3 title.py --title "..." --thumb "AI RAN IT"
-python3 title.py titles.txt            # one per line, ranked
+python3 title.py titles.txt            # one per line, checked in order
 ```
 
 ## Before you write
@@ -25,8 +25,8 @@ python3 title.py titles.txt            # one per line, ranked
 1. Read `~/.claude/youtube/voice.md` if it exists. That is the user's voice profile: how they talk
    on camera, the words they never use, who they are talking to, what they will not claim. If it
    does not exist, ask for **three of their own videos**, read or transcribe them, infer the voice,
-   and write the file. A script in the wrong voice is worse than no script, because they have to
-   read it out loud.
+   and write the file. A title in the wrong voice is worse than no title, because it has to sound
+   like them.
 2. Never invent a number, a result or a source. If a figure would strengthen it and you do not have
    one, ask for it or write the line without it.
 

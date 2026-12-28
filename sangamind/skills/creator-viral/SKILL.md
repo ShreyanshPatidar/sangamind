@@ -32,7 +32,7 @@ account credentials.
 ## Reading the output
 
 The multiple is the signal. The formula line is a judgement about the TITLE, matched against
-[the 21 formulas](../creator-script/hooks.json) - it is not a claim about why the video worked, and you
+[the 25 formulas](../creator-script/hooks.json) - it is not a claim about why the video worked, and you
 should say so when you present it.
 
 **Study, never remake.** The output is the reason a video worked, applied to a new idea in the
