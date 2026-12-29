@@ -6,6 +6,9 @@ import os
 import re
 import sys
 
+# Windows consoles and pipes default to a codepage that cannot print the emoji below
+sys.stdout.reconfigure(encoding='utf-8')
+
 
 def validate_skill_name(name: str) -> bool:
     """Validate skill name: kebab-case, lowercase, max 64 chars."""
@@ -46,7 +49,7 @@ def init_skill(skill_name: str, output_path: str) -> None:
     # Create SKILL.md
     skill_md = f"""---
 name: {skill_name}
-description: TODO: Describe what this skill does and when to use it. Include trigger words users would say. Max 1024 chars.
+description: TODO - Describe what this skill does and when to use it. Include trigger words users would say. Max 1024 chars.
 ---
 
 # {display_name}

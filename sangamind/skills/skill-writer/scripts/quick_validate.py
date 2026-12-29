@@ -5,8 +5,41 @@ import os
 import re
 import sys
 
+# Windows consoles and pipes default to a codepage that cannot print the emoji below
+sys.stdout.reconfigure(encoding='utf-8')
 
-ALLOWED_FRONTMATTER_KEYS = {'name', 'description', 'license', 'allowed-tools', 'metadata', 'compatibility'}
+
+ALLOWED_FRONTMATTER_KEYS = {'name', 'description', 'when_to_use', 'license', 'allowed-tools', 'metadata', 'compatibility'}
+
+
+def parse_frontmatter(text: str, errors: list) -> dict:
+    """Read top-level `key: value` pairs, including folded (>-) and literal (|) blocks, without
+    PyYAML. Adds an error for an unquoted value that a YAML parser would reject."""
+    fields = {}
+    key = None
+    for line in text.splitlines():
+        if not line.strip() or line.startswith('#'):
+            continue
+        if line[0] in ' \t':  # belongs to the key above
+            if key:
+                fields[key] = (fields[key] + ' ' + line.strip()).strip()
+            continue
+        key, sep, value = line.partition(':')
+        key, value = key.strip(), value.strip()
+        if not sep:
+            errors.append(f"Frontmatter line is not 'key: value': {line[:60]}")
+            key = None
+            continue
+        if re.fullmatch(r'[>|][+-]?', value):
+            value = ''
+        elif value[:1] in ('"', "'"):
+            if len(value) < 2 or value[-1] != value[0]:
+                errors.append(f"'{key}' has an opening quote but no closing one")
+            value = value[1:-1]
+        elif re.search(r':(\s|$)', value):
+            errors.append(f"'{key}' contains ': ' and must be quoted to be valid YAML")
+        fields[key] = value
+    return fields
 
 
 def validate_skill(skill_path: str) -> bool:
@@ -44,14 +77,7 @@ def validate_skill(skill_path: str) -> bool:
     body = parts[2].strip()
 
     # Parse YAML frontmatter manually (avoid dependency on pyyaml)
-    frontmatter = {}
-    for line in frontmatter_str.splitlines():
-        line = line.strip()
-        if not line or line.startswith('#'):
-            continue
-        if ':' in line:
-            key, _, value = line.partition(':')
-            frontmatter[key.strip()] = value.strip()
+    frontmatter = parse_frontmatter(frontmatter_str, errors)
 
     # Check for unknown keys
     for key in frontmatter:

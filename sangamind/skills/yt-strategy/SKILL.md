@@ -33,6 +33,8 @@ question needs.
 | Research to publish, the agents, the script template | [pipeline.md](references/pipeline.md) |
 | Money: RPM, affiliate, email, products, month-1 reality | [money.md](references/money.md) |
 | Posting to several platforms, 1-5 minute content | [multi-platform.md](references/multi-platform.md) |
+| Setting up a new channel, the first week, common mistakes | [setup.md](references/setup.md) |
+| Collected prompts to adapt for research, scripts and agents | [prompts.md](references/prompts.md) |
 
 [sources.md](references/sources.md) says where each idea came from and how far to trust it.
 

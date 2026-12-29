@@ -6,6 +6,9 @@ import sys
 import zipfile
 from pathlib import Path
 
+# Windows consoles and pipes default to a codepage that cannot print the emoji below
+sys.stdout.reconfigure(encoding='utf-8')
+
 # Import validator from same directory
 sys.path.insert(0, os.path.dirname(__file__))
 from quick_validate import validate_skill

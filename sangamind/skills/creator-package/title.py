@@ -42,7 +42,8 @@ def check(title, thumb=None):
     caps = [toks[i] for i in caps_idx]
     # one unbroken caps phrase of up to 4 words is a series formula's signature half
     # ("...DO NOT UNPLUG IT", "...HERE'S WHO DECIDES"), not shouting
-    run = bool(caps_idx) and caps_idx == list(range(caps_idx[0], caps_idx[-1] + 1)) and \
+    # (numbers and short caps words inside it are part of the phrase: "...SOMEONE GETS PAID 3 TIMES")
+    run = bool(caps_idx) and \
         all(w.isupper() or not any(c.isalpha() for c in w) for w in toks[caps_idx[0]:])
     if run and len(caps) <= 4 and len(caps) > 2:
         good.append(f"one closing caps phrase ({len(caps)} words) - reads as a series formula, not shouting")
