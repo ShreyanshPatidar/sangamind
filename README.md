@@ -79,10 +79,14 @@ docs/           notes, including LEARNINGS.md (log for future skill upgrades)
 
 ## License & use
 
-Open to use and adapt. Individual skills under `references/` and `library/` carry their upstream
-licenses (see each skill's `licenses/` or `Sources` section) — e.g. ui-design bundles material from
+Free to use, change and share for **noncommercial** purposes, under the
+[PolyForm Noncommercial License 1.0.0](LICENSE.md). For commercial use, ask Shreyansh Patidar first.
+
+Third-party material keeps its own license, which this one does not replace. Individual skills under
+`references/` and `library/` carry their upstream licenses (see each skill's `licenses/` or `Sources` section) — e.g. ui-design bundles material from
 Anthropic's frontend-design skill (Apache-2.0), the taste-skill (MIT), and VoltAgent's design library
-(MIT). Keep those notices when reusing.
+(MIT); debug, verify and review-intake are adapted from the superpowers plugin
+([MIT](sangamind/licenses/superpowers-MIT.txt)). Keep those notices when reusing.
 
 ---
 
