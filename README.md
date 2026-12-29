@@ -18,7 +18,7 @@ Works wherever Claude runs. A few highlights:
 | Skill | Does |
 |---|---|
 | **ui-design** | One design workflow: placement → direction → build → audit → look. Anti-generic taste rules, a 74-system design library with a token mixer, accessibility + Web Interface Guidelines checks, and a "premium = evidence of thought" pass. |
-| **transcribe** | Turn any link into English text — videos/audio (YouTube, Instagram, X, TikTok, podcasts) are transcribed; articles and text posts have their page text fetched. Then it acts on the content. |
+| **transcribe** | Turn any link into English text — videos/audio (YouTube, Instagram, X, TikTok, podcasts) are transcribed; articles and text posts have their page text fetched. Then it sums up the content and gets on with the work in it. |
 | **debug** | Find the root cause before fixing — bound the problem, get evidence, don't guess. |
 | **advisor** | Blunt-advisor mode: challenge assumptions, tag claims Certain/Likely/Guessing, disagree with a reason. |
 | **verify** | Run the check before claiming "done" — evidence before assertions. |
