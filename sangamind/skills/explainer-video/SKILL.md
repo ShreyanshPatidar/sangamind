@@ -80,6 +80,11 @@ ffmpeg). After editing code here: `python setup.py --workspace <path> --sync`.
 7. **Storyboard:** `_tools/.venv/Scripts/python _tools/storyboard.py <n> --studio _studio --out <render>`
    renders one still 70% into every scene and draws `storyboard.jpg` (time, length, words spoken;
    red border = scene over 12 s). Look at it yourself; fix scenes.json and re-export until it reads right.
+   The layout check misses some collisions (rotated stamps, long wrapped headlines), so the storyboard
+   is the real check. Also merge any scene under ~2 s into its neighbour (a 1.2 s "question" card
+   flashes past); a hook's first frame should match the thumbnail (same object, same number).
+   Quote marks only on verbatim quotes; a paraphrase goes on screen without them.
+   A revised hook means a full re-export and re-render (every cue after it shifts), not a `patch.py`.
 8. **Draft render:** `_tools/.venv/Scripts/python _tools/render.py <n> --studio _studio --out <render>/draft.mp4 --draft`
    (half size, 2-3x faster; `--frames 900-1500` for one stretch). The user watches the draft for content,
    pacing and sound. Every round of changes is a draft, never a full render.
