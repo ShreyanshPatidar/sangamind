@@ -20,7 +20,7 @@ Source: Elliot Padfield (@ElliotPadfield), 15 Oct 2026.
   commercial-OK licences (cc0/by/by-sa), downloads into a video's sfx folder, logs the credit to
   `credits.json` so the description carries it. Abstract hits (whoosh/pop/boom) stay synthesised;
   Openverse is for real recorded sound synthesis can't fake.
-- `motion-design/harness.md` points at it for sound effects and ambience (the score stays original).
+- `motion-design/references/craft.md` points at it for sound effects and ambience (the score stays original).
 
 Caveat learned while building it: Openverse matches words **literally**, not by meaning — "rubber
 stamp" returned people pronouncing the words. Always list and listen before grabbing a result.

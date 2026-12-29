@@ -1,4 +1,4 @@
-"""Final-pass checks on a rendered video (from the motion-design harness's twelve checks).
+"""Final-pass checks on a rendered video (long narrated videos; motion-design has its own check_video.py).
 
     python checks.py ../<channel>/renders/014/video.mp4
 
