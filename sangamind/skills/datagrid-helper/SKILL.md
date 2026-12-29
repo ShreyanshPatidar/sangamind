@@ -1,7 +1,7 @@
 ---
 name: datagrid-helper
 description: Help configure and debug the Indas DataGrid (indas-ui/datagrid, and Estimo's in-repo original) with 30+ features including row selection, column freezing, search, filtering, export, virtualization, and performance optimization. Use when user mentions DataGrid, table, grid, row selection, column issues, search not working, export, pagination, or grid performance problems.
-when_to_use: Use for any problem or change in a data grid or table built on the Indas DataGrid (Oric, Estimo, indas-ui): row selection not working, ids not matching, columns, frozen columns, filters, search, export, card view, slow grid, before reading the grid code.
+when_to_use: 'Use for any problem or change in a data grid or table built on the Indas DataGrid (Oric, Estimo, indas-ui): row selection not working, ids not matching, columns, frozen columns, filters, search, export, card view, slow grid, before reading the grid code.'
 ---
 
 # DataGrid Helper

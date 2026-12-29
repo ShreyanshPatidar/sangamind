@@ -1,7 +1,7 @@
 ---
 name: debug
 description: Find the root cause of any bug before fixing it - an error, a 500, a crash, a failing test, a wrong number, or something that stopped working. Load before investigating or proposing a fix.
-when_to_use: Use as soon as something is broken, before proposing any fix: "why is X failing", "not working", "giving 500", "error", "crash", "test failing", "it was working yesterday", "broken", "wrong total", a pasted stack trace or error message.
+when_to_use: 'Use as soon as something is broken, before proposing any fix: "why is X failing", "not working", "giving 500", "error", "crash", "test failing", "it was working yesterday", "broken", "wrong total", a pasted stack trace or error message.'
 ---
 
 # Systematic Debugging

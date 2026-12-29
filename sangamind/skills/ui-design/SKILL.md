@@ -1,7 +1,7 @@
 ---
 name: ui-design
 description: One design workflow for web UI. Use it when building a new page or component, reshaping or redesigning an existing interface, or when asked to review, audit or polish a UI ("make this look premium", "why does this look generic", "review my UI", "check accessibility"). It combines design direction, anti-template taste rules, a redesign audit, Vercel's Web Interface Guidelines check and a 74-system design library with a token mixer/exporter.
-when_to_use: Use for ANY change to how a page, screen or component looks, is laid out, or where something lives, small fixes included, before writing the code: "looks ugly", "looks bad on phone", "fix the spacing/alignment/colours", "make it look premium/modern/clean", "redesign", "new page", "this UI", "move X to", "merge these", "why is this its own page", "put this inside", a screenshot of a screen with a complaint.
+when_to_use: 'Use for ANY change to how a page, screen or component looks, is laid out, or where something lives, small fixes included, before writing the code: "looks ugly", "looks bad on phone", "fix the spacing/alignment/colours", "make it look premium/modern/clean", "redesign", "new page", "this UI", "move X to", "merge these", "why is this its own page", "put this inside", a screenshot of a screen with a complaint.'
 ---
 
 # UI design
