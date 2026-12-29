@@ -1407,6 +1407,9 @@ async function failuresToolCall($, e, next) {
 // test-results…) are ignored. With nobody to ask, the command does not run.
 
 
+// How a refusal opens when the question got no answer, so Claude isn't told the user said no.
+const NO_ANSWER = 'This needs the user\'s confirmation and no answer came back (nobody to ask, or the question was dismissed), so '
+
 // Which rule a command trips, if any.
 function riskyRule(c, command) {
   let rest = String(command || '')
@@ -1421,15 +1424,15 @@ async function riskyToolCall($, e, next) {
   const command = String(e.command || '')
   const rule = riskyRule(c, command)
   if (!rule) return next(e)
-  let answer = "Don't run"
+  let answer = null // stays null when no answer comes back
   try {
     answer = await $.ui.ask(rule.name + ':\n\n' + short(command, 300) + '\n\nRun it?', { options: ['Run', "Don't run"], header: 'Risky' })
   } catch {
-    // Nobody to ask: leave it unrun.
+    // Nobody to ask (a -p run) or the question was dismissed: leave it unrun.
   }
   if (answer === 'Run') return next(e)
   return {
-    deny: 'The user chose not to run this command (' + rule.name + '). Do not retry it or work around it; ask the user how to proceed.',
+    deny: (answer ? 'The user chose not to run this command (' : NO_ANSWER + 'this command was not run (') + rule.name + '). Do not retry it or work around it; ask the user how to proceed.',
   }
 }
 
@@ -1661,7 +1664,7 @@ async function collisionToolCall($, e, next) {
   if (!path) return next(e)
   const other = await recentWriter($, path)
   if (!other) return next(e)
-  let answer = "Don't edit"
+  let answer = null // stays null when no answer comes back
   try {
     answer = await $.ui.ask(
       'Another open chat ("' + short(other.title || 'untitled', 50) + '") changed ' + path.split(/[\\/]/).pop() + ' ' + ago(other.age) + '. Edit it anyway?',
@@ -1673,7 +1676,7 @@ async function collisionToolCall($, e, next) {
   if (answer === 'Edit anyway') return next(e)
   return {
     deny:
-      'The user chose not to edit ' + path + ' because another open chat ("' + (other.title || 'untitled') + '") changed it ' + ago(other.age) +
+      (answer ? 'The user chose not to edit ' + path : NO_ANSWER + path + ' was not edited') + ' because another open chat ("' + (other.title || 'untitled') + '") changed it ' + ago(other.age) +
       '. Do not retry this edit. Coordinate with that chat (SendMessage) or ask the user how to proceed.',
   }
 }
