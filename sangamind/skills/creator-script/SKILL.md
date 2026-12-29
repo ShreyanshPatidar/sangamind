@@ -15,7 +15,7 @@ One idea into a script somebody finishes.
 Three tools live in this folder and all of them actually run. Use them. Do not eyeball the hook.
 
 **Before anything is voiced, run the rules check and paste its output in chat:**
-`python3 script_check.py <script.md> --title "<the title>"` checks the opening questions, the title's
+`python3 script_check.py <script.md> --title "<the title>"` checks the opening leads with a fact, the title's
 promise in the first seconds, acronyms explained on first mention, loaded words and spoken level
 labels, narrated stage directions, and facts crammed up front. Every FAIL is fixed before the voice is
 made. It covers the mechanical rules only; read the script against the judgement rules too.
@@ -69,19 +69,17 @@ click the title promised, open a question the viewer cannot close, and prove the
   answered, not switched.
 - **Say the title's promise in words by ~0:20** ("one company that's accused of getting paid three
   times"). Holding the title's hook back for minutes is how a viewer feels lost.
-- **Open with 2-3 direct questions to the viewer, back to back** (a channel brand doc can make this a must). Ask them
-  straight at the viewer in the first seconds, one per line with a pause after each, the title's
-  question first: "Every time a concert ticket gets resold... who do you think gets paid? Who decides
-  the price? And how did this ticket go from 135 to 355?" Then one line that kills the easy answer
-  ("Fans blamed a robot. Wrong.") and one that teases the real one, and go. Each question is paid off
-  later, in order. Never more than three.
-- **Fresh questions every video.** The same wording pattern each time ("Who decided... Who checks...
-  And why...") starts to sound like a template (feedback, 31 Oct 2026). Make them dramatic and specific
-  to this story; the strongest put the viewer inside it: "If this plane caught fire right now... could
-  you get out of your row in ninety seconds... in the dark, with bags in the aisle?"
-- **Ask the thumbnail's question out loud** if it has one.
+- **Sentence one is the payoff fact, not a question.** State the most surprising true thing in the
+  story, then the twist, then go: "This year, one of the world's biggest gas sellers stopped shipping
+  gas. It hadn't run out. One narrow strait shut." The story proper starts by ~0:20. At most ONE
+  question in the opening, and only after the fact has landed.
+  **Why:** the old rule (open with 2-3 questions back to back) produced a 7% CTR but a 19-second
+  average view duration on 5-6 minute videos; YouTube Studio named the question stacks as the reason
+  viewers left (one channel's data, Dec 2026). A viewer who clicked a story wants the story, not a quiz.
+- **One story, few numbers.** One company, one bet, one cost. A script with ~30 figures and regulator
+  detail lost the viewer; keep the hard numbers to the handful that carry the story.
 - **Give it air:** a beat of silence and picture before the first word, and real pauses between the
-  hook lines. No dense fact (dates, counts) crammed into the first 15 seconds.
+  hook lines. One fact in the first sentence, not a pile of dates and counts.
 
 1. **Hook.** Write FIVE against [the 25 formulas](hooks.json), run them through `hookscore.py`,
    keep the top two, and show the user both with their scores. Never hand over one hook.
@@ -137,7 +135,9 @@ pause land.
   need more pauses, not fewer.
 - **Highs and lows across the whole video:** `[loud]` and `[slow]` on 2-3 key lines per section,
   not only in the hook, so six minutes don't sound like one long line.
-- **Open with 1 s of silence** (`[pause 1.0]` first), then the hook questions.
+- **Open with a short beat of silence** (`[pause 0.5]` first), then the payoff fact.
+- **`[slow]` / `[loud]` start a sentence**, never mid-sentence: a tag inside a sentence leaks into the
+  burned-in subtitles.
 
 ## Written for a global audience
 

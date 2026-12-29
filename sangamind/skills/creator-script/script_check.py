@@ -3,7 +3,7 @@
     python script_check.py <script.md> --title "Why Concert Tickets Cost So Much... SOMEONE GETS PAID 3 TIMES"
 
 Reads the narration under "## Script" (headings, `[ON SCREEN..]` and `[NOTE..]` lines skipped) and checks:
-  QUESTIONS  the opening asks 2-3 direct questions in its first ~70 words, each followed by a pause
+  FACT FIRST the opening starts with a statement (the payoff fact), at most one question in the first ~70 words
   TITLE      the title's promise is spoken in the first ~90 words
   NAMES      every acronym is explained the first time it is said ("America's consumer agency, the FTC")
   WORDS      no loaded words (watchdog, crackdown...), no spoken level labels, no stock filler
@@ -62,7 +62,7 @@ def main():
     spoken = re.sub(r"\[[^\]]*\]", " ", full)
     results = []
 
-    # QUESTIONS: 2-3 questions in the opening, each followed by a pause
+    # FACT FIRST: sentence one is a statement; at most one question in the opening
     opening_words = words(paras[0])[:70]
     cut = 0
     for m in re.finditer(r"[A-Za-z0-9'£$%]+", re.sub(r"\[[^\]]*\]", lambda x: " " * len(x.group()), paras[0])):
@@ -72,13 +72,12 @@ def main():
             break
     head = paras[0][:cut + 40]
     qs = [m.end() for m in re.finditer(r"\?", head)]
-    no_pause = [paras[0][max(0, q - 50):q] for q in qs
-                if not re.match(r"\s*\[pause\s+(0\.[5-9]|[1-9])", paras[0][q:q + 20])]
-    ok = 2 <= len(qs) <= 3 and not no_pause
-    detail = f"{len(qs)} question(s) in the first ~70 words"
-    if no_pause:
-        detail += "; no pause of 0.5 s+ after: " + " | ".join(f"...{x.strip()}" for x in no_pause)
-    results.append(("QUESTIONS", ok, detail))
+    first = re.split(r"(?<=[.!?])\s", re.sub(r"\[[^\]]*\]", " ", paras[0]).strip(), maxsplit=1)[0]
+    ok = len(qs) <= 1 and not first.rstrip().endswith("?")
+    detail = f"{len(qs)} question(s) in the first ~70 words; first sentence: \"{first.strip()[:80]}\""
+    if not ok:
+        detail += " -> open with the payoff fact; at most one question, after it"
+    results.append(("FACT FIRST", ok, detail))
 
     # TITLE: the title's key words spoken early
     if a.title:
