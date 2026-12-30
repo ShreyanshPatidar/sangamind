@@ -1,12 +1,10 @@
 # Marketing & store-listing audit
 
-The lowest-effort growth loop for a **consumer** app on the stores. Applies to Parallax / SplitUPI /
-Chitrix and the like.
+The lowest-effort growth loop for a **consumer** app on the stores.
 
-**Does NOT apply to Oric.** Oric is a mandi/fruit-trading finance tool sold face-to-face to local
-traders — it does not grow through Google/SEO/app-store search, so skip this whole file for it. For
-Oric the "marketing" audit is: is there a one-page explainer + a live demo running on Balaji Fruit
-Co's real data to show the next trader? That's it.
+**Does NOT apply to a tool sold face-to-face** to local businesses. It doesn't grow through
+Google/SEO/app-store search, so skip this whole file for it. Its "marketing" audit is one question: is
+there a one-page explainer and a live demo on realistic data to show the next customer?
 
 ## The loop (consumer apps)
 

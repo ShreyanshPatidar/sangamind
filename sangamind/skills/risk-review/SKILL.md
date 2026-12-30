@@ -1,7 +1,7 @@
 ---
 name: risk-review
-description: Review a code change by how much it can hurt, in any of Shreyansh's repos. Reads the repo's risk list, sends a change that touches money, auth, access rules, migrations or secrets to a fresh reviewer that sees only the diff and the rules, and lets everything else pass on the repo's own checks. Keeps the repo's slips log (what broke after shipping) so the risk list grows from real breakages.
-when_to_use: Before committing or calling a code change done - "review my changes", "check before commit", "is this safe to ship", "did I break anything", "look over this diff" - and when something broke after it shipped ("log this", "it broke in prod", a revert, a fix-forward). In Oric, load Oric's own change-review skill first; this skill only adds the slips log there.
+description: Review a code change by how much it can hurt, in any repo. Reads the repo's risk list, sends a change that touches money, auth, access rules, migrations or secrets to a fresh reviewer that sees only the diff and the rules, and lets everything else pass on the repo's own checks. Keeps the repo's slips log (what broke after shipping) so the risk list grows from real breakages.
+when_to_use: Before committing or calling a code change done - "review my changes", "check before commit", "is this safe to ship", "did I break anything", "look over this diff" - and when something broke after it shipped ("log this", "it broke in prod", a revert, a fix-forward). If the repo has its own review skill, load that first; this skill then only adds the slips log.
 ---
 
 # Risk review
@@ -14,7 +14,7 @@ change touches and does, never by how big it is.
 
 1. Look for `.claude/risk.md` at the repo root, then in each folder the change touches. A nested
    `risk.md` overrides the root one for its folder: the closest file wins.
-2. If the repo has its own review skill (Oric: `.claude/skills/change-review`), follow that skill.
+2. If the repo has its own review skill (e.g. `.claude/skills/change-review`), follow that skill.
    Its "second look" list is the risk list. Use only Step 6 (slips log) from here.
 3. If there is no list, use the default in `references/risk-list.md`, say so in the report, and offer
    to draft `.claude/risk.md` for the repo from it. Draft it as a file; committing it waits for his

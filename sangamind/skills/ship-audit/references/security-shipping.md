@@ -1,7 +1,7 @@
 # Security & shipping audit
 
-Before an app touches a real user or a paying customer. Scoped to Shreyansh's actual stack
-(Supabase + Flutter/Next.js, solo-built), **not** enterprise SaaS. Skip the enterprise appendix
+Before an app touches a real user or a paying customer. Scoped to a small
+Supabase + Flutter/Next.js stack, solo-built, **not** enterprise SaaS. Skip the enterprise appendix
 unless a specific contract demands it.
 
 ## The shortlist that actually applies
@@ -12,7 +12,7 @@ unless a specific contract demands it.
   break is "change one id in the URL and see someone else's data." Test it by trying.
 - **Validate every input on the server**, not just in the form.
 - **Money as integers** (paise/cents), never floats. Correct rounding and tax for where it's sold.
-  (Oric is a finance tool — this is non-negotiable there.)
+  (Non-negotiable in a finance tool.)
 - **Nightly backups AND one restore you've actually performed.** A backup you've never restored is a
   hope, not a backup.
 - **Rate limit on login**; a **spending cap** on any AI/API provider; **cost alerts** so a runaway
@@ -23,8 +23,8 @@ unless a specific contract demands it.
 - **Test signup, payment and password reset end to end** before launch. Emails don't land in spam
   (SPF/DKIM/DMARC).
 - **A way for users to contact you**, and a one-line rollback plan for launch day.
-- **Every account, domain and repo in the right name** (for Shreyansh: personal repos under
-  ShreyanshPatidar, not the Indas account — see memory).
+- **Every account, domain and repo in the right name** (personal repos under the personal
+  account, never an employer's).
 
 Report each as Pass / Fixed / Needs owner / Not applicable, with the risk of each open item in a line.
 Evidence before claiming any of these is done — actually run the check (there's a

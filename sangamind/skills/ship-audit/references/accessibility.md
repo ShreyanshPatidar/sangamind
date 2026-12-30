@@ -1,8 +1,8 @@
 # Accessibility audit (WCAG 2.2 AA)
 
 Bring a web app to WCAG 2.2 Level AA (ISO/IEC 40500:2025). The code examples below are
-Next.js/React/Tailwind/Radix and reference the Indas DataGrid — they apply directly to Estimo, Oric
-and indas-ui; for a plain site, use the checklists and ignore the framework specifics.
+Next.js/React/Tailwind/Radix and reference the Indas DataGrid — they apply directly to apps on that
+stack; for a plain site, use the checklists and ignore the framework specifics.
 
 ## WCAG 2.2 Status (December 2025)
 

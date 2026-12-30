@@ -1,18 +1,18 @@
 ---
 name: datagrid-helper
-description: Help configure and debug the Indas DataGrid (indas-ui/datagrid, and Estimo's in-repo original) with 30+ features including row selection, column freezing, search, filtering, export, virtualization, and performance optimization. Use when user mentions DataGrid, table, grid, row selection, column issues, search not working, export, pagination, or grid performance problems.
-when_to_use: 'Use for any problem or change in a data grid or table built on the Indas DataGrid (Oric, Estimo, indas-ui): row selection not working, ids not matching, columns, frozen columns, filters, search, export, card view, slow grid, before reading the grid code.'
+description: Help configure and debug the Indas DataGrid (indas-ui/datagrid, or an in-repo copy of it) with 30+ features including row selection, column freezing, search, filtering, export, virtualization, and performance optimization. Use when user mentions DataGrid, table, grid, row selection, column issues, search not working, export, pagination, or grid performance problems.
+when_to_use: 'Use for any problem or change in a data grid or table built on the Indas DataGrid (the indas-ui package or an in-repo copy): row selection not working, ids not matching, columns, frozen columns, filters, search, export, card view, slow grid, before reading the grid code.'
 ---
 
 # DataGrid Helper
 
 Where it lives depends on the project:
-- Apps on the published library (Oric): `import { DataGrid } from 'indas-ui/datagrid'`, usually behind an
-  app adapter (Oric: `src/components/ui/data-grid.tsx` - use the adapter, not the library directly)
-- Indas Estimo: the in-repo original, `src/components/datagrid/` (docs: its `README.md`)
+- Apps on the published library: `import { DataGrid } from 'indas-ui/datagrid'`. If the app has its own
+  adapter (often `src/components/ui/data-grid.tsx`), use the adapter, not the library directly.
+- Apps with an in-repo copy: usually `src/components/datagrid/` (docs: its `README.md`)
 
-Rules below come from Estimo; where a project's own rules differ (Oric wraps business data in
-`<DataText>` and has its own translation layer), the project's rules win.
+Where a project's own rules differ from the ones below (its own translation layer or data wrappers),
+the project's rules win.
 
 ---
 
