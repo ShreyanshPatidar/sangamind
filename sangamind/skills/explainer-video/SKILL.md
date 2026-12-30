@@ -154,7 +154,7 @@ brand block (colours, fonts, depths, ruler labels, dive length); nothing is chan
   zoom on cue (`steps`). No shot holds longer than ~5 s.
 - **Dates, places and lists are animated on a map or picture** (a `geo` map with countries lighting
   up and arrows, a date chip), not read out on title cards.
-- **Captions:** see the paper look - uploaded on long videos, burned in on Shorts.
+- **Captions:** burned in AND uploaded, on long videos and Shorts (details under the paper look).
 - Vary the entrances (wipe, zoom, slide, fade); never the same transition three times in a row.
 - **Typewriter text with keyboard sound** (`"enter": "type"` on a text item; brand `paper.typeSfx`,
   `typeCps`): for the lines that read like evidence - a quote from a document, a dossier list, a court

@@ -167,7 +167,8 @@ every heading. Before drafting, write the **story spine** into the script file:
   the voice just tells the story. Deleting the labels is not enough - write the new joins.
 - **Write the punchlines for the screen too.** Mark the 2-3 lines that should fill the screen as
   big text (the reveal, the twist, the line people will quote). Subtitles run everywhere else.
-- **Count it out loud** when the story has a pattern ("failure number one... two... three").
+- **Let the viewer keep count** when the story has a pattern, inside a sentence that moves the story
+  ("the third plan failed too"), never as a spoken label on its own ("Failure number three.").
 - **Digressions go where they are natural** (debunk the myth when that moment comes up), never
   between the climax and its consequence.
 - **Name things early that pay off later** (mention India in the war beat, then close on India).
