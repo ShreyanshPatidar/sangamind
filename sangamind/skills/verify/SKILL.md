@@ -6,35 +6,16 @@ when_to_use: 'Use whenever the question is whether work is finished or works: "i
 
 # Verification Before Completion
 
-## Overview
+Evidence before claims. Say something is done, fixed or passing only after running the check that proves
+it, on the current state of the work, and reading its output.
 
-**Core principle:** Evidence before claims, always.
+1. **Identify** the command or look that proves the claim.
+2. **Run** it in full, fresh. An earlier run doesn't count once something has changed.
+3. **Read** the output: exit code, failure count, warnings.
+4. **Report** what it shows, with the evidence. If it failed or couldn't be run, say that instead.
 
-**Violating the letter of this rule is violating the spirit of this rule.**
-
-## The Iron Law
-
-```
-NO COMPLETION CLAIMS WITHOUT FRESH VERIFICATION EVIDENCE
-```
-
-If you haven't run the verification command in this message, you cannot claim it passes.
-
-## The Gate Function
-
-```
-BEFORE claiming any status or expressing satisfaction:
-
-1. IDENTIFY: What command proves this claim?
-2. RUN: Execute the FULL command (fresh, complete)
-3. READ: Full output, check exit code, count failures
-4. VERIFY: Does output confirm the claim?
-   - If NO: State actual status with evidence
-   - If YES: State claim WITH evidence
-5. ONLY THEN: Make the claim
-
-Skip any step = lying, not verifying
-```
+This covers any wording that implies success ("should work now", "looks good"), and it applies before
+committing, opening a PR, or moving to the next task.
 
 ## Common Failures
 
@@ -50,61 +31,8 @@ Skip any step = lying, not verifying
 | Screen or database change works | Its E2E spec ran and passed | Unit tests + typecheck; if E2E can't run here, say "E2E not run" |
 | Deploy is fine | No new runtime errors in the hour after (see below) | Build READY, homepage loads |
 
-## Red Flags - STOP
-
-- Using "should", "probably", "seems to"
-- Expressing satisfaction before verification ("Great!", "Perfect!", "Done!", etc.)
-- About to commit/push/PR without verification
-- Trusting agent success reports
-- Relying on partial verification
-- Thinking "just this once"
-- Tired and wanting work over
-- **ANY wording implying success without having run verification**
-
-## Rationalization Prevention
-
-| Excuse | Reality |
-|--------|---------|
-| "Should work now" | RUN the verification |
-| "I'm confident" | Confidence ≠ evidence |
-| "Just this once" | No exceptions |
-| "Linter passed" | Linter ≠ compiler |
-| "Agent said success" | Verify independently |
-| "I'm tired" | Exhaustion ≠ excuse |
-| "Partial check is enough" | Partial proves nothing |
-| "Different words so rule doesn't apply" | Spirit over letter |
-
-## Key Patterns
-
-**Tests:**
-```
-✅ [Run test command] [See: 34/34 pass] "All tests pass"
-❌ "Should pass now" / "Looks correct"
-```
-
-**Regression tests (TDD Red-Green):**
-```
-✅ Write → Run (pass) → Revert fix → Run (MUST FAIL) → Restore → Run (pass)
-❌ "I've written a regression test" (without red-green verification)
-```
-
-**Build:**
-```
-✅ [Run build] [See: exit 0] "Build passes"
-❌ "Linter passed" (linter doesn't check compilation)
-```
-
-**Requirements:**
-```
-✅ Re-read plan → Create checklist → Verify each → Report gaps or completion
-❌ "Tests pass, phase complete"
-```
-
-**Agent delegation:**
-```
-✅ Agent reports success → Check VCS diff → Verify changes → Report actual state
-❌ Trust agent report
-```
+A regression test counts only once it has failed without the fix and passed with it: write it, run it,
+revert the fix, watch it fail, restore the fix, run it again.
 
 ## Verify the real surface, not just the local command
 
@@ -184,22 +112,6 @@ means writing the check that fails the build, then letting it fail the agent's w
 
 When an agent's PR is blocked by a gate, fix the work to pass the gate. Never loosen the gate to
 pass the work, unless the user decides the limit itself was wrong.
-
-## When To Apply
-
-**ALWAYS before:**
-- ANY variation of success/completion claims
-- ANY expression of satisfaction
-- ANY positive statement about work state
-- Committing, PR creation, task completion
-- Moving to next task
-- Delegating to agents
-
-**Rule applies to:**
-- Exact phrases
-- Paraphrases and synonyms
-- Implications of success
-- ANY communication suggesting completion/correctness
 
 ---
 Adapted from the superpowers plugin by Jesse Vincent (MIT License), 4 Oct 2026.
