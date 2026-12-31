@@ -28,7 +28,7 @@ Works wherever Claude runs. A few highlights:
 | **ship-audit** | One pre-launch audit, four areas — legal/privacy, accessibility (WCAG 2.2 AA), security & shipping readiness (RLS, secrets, tested restore, money-as-integers), and consumer store/marketing basics. Picks the areas that fit what's shipping. |
 | **brand-namer** | Name a product or brand and prove it's free: combination and wordplay names from any language (never a plain word or a typo-word), a screener for real words and sound-alikes, .com/.app checks at the registries, then app stores, famous owners, bad meanings and trademarks. |
 | **brand-logo** | Design a logo that holds up: six concepts across different mark types, drawn as SVG and tested at real sizes before you see them, then a full kit (colours, lockups, favicon, app icons). |
-| **datagrid-helper** | Configure and debug the Indas DataGrid. |
+| **indas-ui-helper** | Build and debug screens with the indas-ui library: setup, components, theming, dashboards and the DataGrid. |
 | **motion-design** | Short designed videos (logo stings, reels, demos): the look is approved on stills before anything moves, and a script measures the finished file. Remotion, local. |
 | **explainer-video** | Turn a script into a narrated, animated explainer (Remotion, local). |
 
